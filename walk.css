@@ -1,0 +1,693 @@
+#world {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+#world:active { cursor: grabbing }
+.walking #visit {
+  position: relative;
+  background: linear-gradient(#03072291, transparent 19%, transparent 71%, #0610216b 84%, #070d20f2);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  min-height: max(542px, 100svh);
+  padding-bottom: max(1.65svh, env(safe-area-inset-bottom));
+}
+.walking #visit button, #stick { pointer-events: auto }
+.walking .controls { margin-top: auto; width: 87% }
+.walking #advance { min-height: clamp(46px, 6.7svh, 60px); font-size: clamp(18px,2.5svh,23px) }
+.walking #guide { margin-top: 7px; line-height: 1.55; font-size: clamp(12px, 1.62svh, 15px) }
+.walking:not(.intro) #visit {
+  background: linear-gradient(#030924ee, transparent 19%,transparent 68%,#040e2255 80%,#050a1bf7);
+}
+#tour {
+  --size: clamp(78px, 11svh, 102px);
+  position: absolute;
+  bottom: calc(clamp(46px, 6.7svh, 60px) + max(1.65svh, env(safe-area-inset-bottom)) + clamp(43px, 5.8svh, 62px));
+  left: 6.5%;
+  right: 6.5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#stick, #mapButton {
+  border: 1px solid #ffe1a0de;
+  border-radius: 50%;
+  color: var(--gold);
+  background: #09132ab0;
+  box-shadow: 0 0 0 3px #10142366, inset 0 0 12px #141126;
+  -webkit-touch-callout: none;
+}
+#stick {
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  position: relative;
+  touch-action: none;
+  cursor: move;
+}
+#stick svg { width: 100%; height: 100%; stroke-width: 1.3 }
+#stick span {
+  position: absolute;
+  width: 43%;
+  height: 43%;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  background: radial-gradient(ellipse at 40% 19%,#fff3c4,#f4ba69 66%,#a45220);
+  box-shadow: inset 0 0 0 3px #ac5a273f,0 2px 8px #0205187a;
+}
+#mapButton {
+  width: calc(var(--size) * .82);
+  height: calc(var(--size) * .82);
+  flex-direction: column;
+  line-height: 1.3;
+  gap: .25em;
+  font-size: clamp(12px,1.76svh,16px);
+}
+#mapButton svg { width: 1.68em; height: 1.68em }
+#inspect {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(10.6svh, calc(env(safe-area-inset-top) + 61px));
+  padding: 0 17px;
+  border: 1px solid #d1a25f;
+  background: #09122dd9;
+  color: var(--gold);
+  border-radius: 30px;
+  white-space: nowrap;
+  font-size: clamp(14px,1.85svh,17px);
+}
+#notice {
+  position: absolute;
+  left: 50%;
+  width: 98%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 8px);
+  padding: 8px 10px;
+  background: linear-gradient(90deg,transparent,#06091eda 12% 88%,transparent);
+  text-shadow: 0 1px 4px black;
+  font: 700 clamp(14px,1.8svh,17px)/1.6 var(--mincho);
+  color: #ffdfac;
+}
+.walking #modeNote { display: none }
+#modeNote {
+  /* Follow the actual ruby line height, which varies across browsers. */
+  width: 100%;
+  margin-top: clamp(4px, .9svh, 9px);
+  padding: 3px 6px;
+  background: #040923ca;
+  font-size: 13px;
+}
+#map {
+  max-height: 94svh;
+  width: min(94vw,425px);
+  padding: 15px 15px 7px;
+}
+#map h2 { margin: 0 auto 5px; font-size: 21px }
+#map p { font-size: 13px }
+#plan {
+  position: relative;
+  background: radial-gradient(ellipse,#203455,#0b1329);
+  border: 1px solid #c29b6366;
+  margin: 13px auto;
+  height: clamp(260px,40svh,365px);
+  overflow: hidden;
+}
+#plan svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .7 }
+#plan button {
+  position: absolute;
+  transform: translate(-50%,-50%);
+  padding: 0 2px;
+  white-space: nowrap;
+  letter-spacing: 0;
+  font-size: clamp(13px, 3.6vw, 16px);
+  line-height: 1.1;
+  width: 32%;
+  overflow-wrap: normal;
+  background: #1a243f;
+  border: 1px solid #dab676;
+  color: var(--paper);
+  box-shadow: 0 2px 6px #02081a;
+}
+#plan button[data-place="entry"], #plan button[data-place="gate"] { width: 25% }
+#plan button.next { background: #992e1f; color: white }
+#here {
+  position: absolute;
+  z-index: 2;
+  width: 14px;
+  height: 17px;
+  clip-path: polygon(50% 0,100% 100%,50% 77%,0 100%);
+  background: #fff4ad;
+  filter: drop-shadow(0px 2px 1px #020617);
+  pointer-events: none;
+}
+#options { display: flex; justify-content: space-evenly; margin-top: 8px }
+#options button { font: 700 15px var(--mincho); padding: 0 8px; border-bottom: 1px solid #99764b }
+#options svg, #sound[aria-pressed="true"] { color: var(--gold) }
+@media (max-width: 375px) {
+  #options button { font-size: 13px; padding-inline: 3px; gap: .2em; white-space: nowrap }
+}
+@media (max-height: 650px) {
+  #tour { --size: 71px }
+  .walking #visit { padding-top: max(12px,env(safe-area-inset-top)) }
+  #plan { margin-block: 8px }
+  #map { padding-block: 9px 0 }
+  #map #tips { font-size: 12px }
+  #mapButton { font-size: 12px }
+  #map h2 { font-size: 18px }
+}
+.walking #visit:has(#warning:not([hidden])) #tour,
+.walking #visit:has(#message:not(:empty)) #tour { margin-bottom: 50px }
+@media (min-aspect-ratio: 1/1) and (min-height: 600px) {
+  main.walking { width: min(100%,1180px) }
+  .walking #tour { left: 5%; right: 5%; bottom: 6svh }
+  .walking #notice { bottom: 151% }
+  .walking #advance { max-width: 400px }
+  .walking .controls { width: min(62%,520px) }
+}
+#plan button[data-place="slips"] { white-space: pre-line; line-height: 1.4 }
+
+/* The visit ledger is shared between the grounds, blessing and the latest slip. */
+#stamps {
+  display:flex; justify-content:center; align-items:center; gap:8px;
+  width:min(94%, 340px); margin:10px auto 0; font:700 clamp(14px,1.86svh,17px) var(--mincho);
+}
+#stamps > span {
+  display:flex; align-items:center; justify-content:space-evenly; flex:1; gap:3px;
+  background:linear-gradient(110deg,#0e1b34f5,#17243af2); border:1px solid #bc9d6a;
+  box-shadow:0 2px 6px #050c1c88,inset 0 0 0 2px #0b152b;
+  padding:3px 5px; color:#fff2d8; letter-spacing:.07em;
+}
+#stamps b {
+  flex:none; display:grid; place-items:center; width:1.88em; height:1.88em;
+  border:1px dashed #b3b2b4; color:#dad8d6; border-radius:50%; font-size:.92em; letter-spacing:0;
+}
+#stamps .done { background:linear-gradient(135deg,#fff5dc,#f9dcab); color:#341917; box-shadow:inset 0 0 0 2px #fff3d6,inset 0 0 0 3px #ae794b }
+#stamps .done b {
+  border:3px double #ba271d; color:#b21b17; transform:rotate(-11deg); text-shadow:.35px 0 currentColor;
+}
+.walking #stamps {
+  position:absolute; top:max(9px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); margin:0;
+}
+#result #stamps {margin:0 auto 10px; width:min(88%,320px)}
+#result:not(:has(#tie[hidden])) #stamps {margin-bottom:6px}
+#result #today {font-size:14px;margin:0 0 6px}
+@media(max-height:720px) {
+  #result #today {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #result #stamps {margin-bottom:6px}
+  #result #stamps > span {padding-block:1px}
+  #result {padding-top:max(6px,env(safe-area-inset-top))}
+  .actions {margin-top:6px}
+  #tie {margin-top:5px}
+}
+.result-links {width:100%; justify-content:center}
+.result-links button {font-size:clamp(13px,3.75vw,15px);padding:0 min(2.1vw,12px);white-space:nowrap}
+.stations {display:flex;justify-content:center;gap:6px;margin-top:10px}
+.walking .stations {display:contents}
+#visit .stations button {
+  border:1px solid #f8cd89; background:#08132ef2; box-shadow:inset 0 0 0 3px #1c2943,0 3px 9px #02071870;
+  padding:0 12px; border-radius:3px; margin:0; font-size:clamp(14px,1.92svh,17px);
+}
+#visit .stations button span {font-size:.85em; border-right:1px solid #ba925f; padding-right:.5em; color:var(--gold)}
+main:not(.walking) #visit .stations button {flex-direction:column;gap:1px;width:42%;min-height:53px}
+main:not(.walking) #visit .stations button span {padding:0;border:0}
+main:not(.walking) #visit .stations #talk span {font-size:0}
+main:not(.walking) #visit .stations #talk span::before {content:"おみくじ処";font-size:12px}
+.walking #wishButton:not(.nearby) {display:none}
+.walking #visit .stations button, #inspect {
+  position:absolute;top:max(72px,11svh,calc(env(safe-area-inset-top) + 65px));
+  left:50%; transform:translateX(-50%); white-space:nowrap;
+}
+.walking #wishButton::after {content:""; position:absolute;top:100%;border:7px solid transparent;border-top-color:var(--gold)}
+#plan button[data-place=hall] {white-space:pre-line;line-height:1.4}
+#wish {
+  width:min(92vw,396px); max-height:95svh; padding:clamp(14px,2.8svh,26px) 5px 5px;
+  background:radial-gradient(ellipse at 50% 20%,#293956,#101d36 57%,#091329);
+  box-shadow:inset 0 0 0 4px #0a152b,inset 0 0 0 5px #a88353a6,0 12px 35px #03091fd9;
+}
+#wish::backdrop {background:rgba(3,7,24,.74)}
+#wish h2 {font-size:clamp(23px,3.5svh,31px);letter-spacing:.12em;text-indent:.12em;margin:6px auto;color:var(--paper);outline:0}
+#wishClose {margin-top:2px}
+#blessing #stamps {margin:0 auto 10px;width:91%}
+#appleSpirit {display:block;margin:-3px auto;width:96%;height:clamp(138px,31svh,247px);fill:none;stroke:none;stroke-width:1}
+.offering {display:flex;align-items:center;justify-content:center;gap:12px;color:var(--gold);font:700 17px/1.6 var(--mincho);letter-spacing:.12em}
+.offering::before,.offering::after {content:"";height:1px;width:16%;background:linear-gradient(90deg,transparent,#d9ad66)}
+.offering::after {transform:rotate(180deg)}
+#words {min-height:clamp(80px,11svh,102px);padding-top:6px;font:700 clamp(15px,2.1svh,18px)/1.8 var(--mincho)}
+#prayerLine {font-size:clamp(23px,3.6svh,30px);letter-spacing:.06em}
+#invitation {color:#ffdc9f}
+@media(prefers-reduced-motion:no-preference) {
+  #appleSpirit {animation:arrive .7s ease-out both}
+  #invitation {animation:arrive .36s ease-out both}
+}
+@keyframes arrive {from{transform:translateY(13px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+
+/* A reserved top line during New Year's Eve. It follows an open dialog into
+   the top layer rather than covering an option or taking a pointer event. */
+:root {--seasonH:0px}
+html.festive {--seasonH:calc(31px + env(safe-area-inset-top))}
+#season {
+  position:fixed; z-index:6; inset:0 0 auto; pointer-events:none; color:#ffe6a2;
+  border-bottom:1px solid #d69c57; height:var(--seasonH); text-align:center; padding-top:env(safe-area-inset-top);
+  background:linear-gradient(90deg,#370f17,#741e1c 35%,#741e1c 65%,#370f17);
+  font:700 clamp(13px,4vw,16px)/30px var(--mincho); letter-spacing:.03em; font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 3px #210a12; white-space:nowrap;
+}
+#season::before,#season::after {content:"◆"; font-size:9px; line-height:1; vertical-align:2px; margin:0 clamp(5px,2.4vw,12px)}
+#season.lastTen {color:#fff4c8;font-size:clamp(14px,4.8vw,20px);background:linear-gradient(90deg,#681121,#c0341e,#681121)}
+.festive #visit {padding-top:calc(var(--seasonH) + 10px)}
+.festive .walking #stamps {top:calc(var(--seasonH) + 5px)}
+.festive .walking #visit .stations button, .festive #inspect {top:calc(var(--seasonH) + max(64px,10svh))}
+.festive #result, .festive #ceremony {padding-top:calc(var(--seasonH) + 5px)}
+.festive dialog[open] {top:var(--seasonH);max-height:calc(99svh - var(--seasonH))}
+.festive #map #tips {line-height:1.35}
+#newYear {
+  position:fixed; inset:0; z-index:5; overflow:hidden; pointer-events:none;
+  background:linear-gradient(#090e2cf7 0%,#200d2dd9 50%,#070e25c2 70%,transparent 90%);
+  font-family:var(--mincho);
+}
+.skyGlow {
+  position:absolute; left:50%; top:41%; width:min(140svh,940px);aspect-ratio:1;
+  background:radial-gradient(circle,#ffe798,#ff9e27aa 18%,transparent 54%),
+     repeating-conic-gradient(from 15deg,#ffd4668c 0 6deg,#ab2f2966 6deg 12deg);
+  transform:translate(-50%,-50%);
+  mask-image:radial-gradient(black,transparent 68%);
+}
+.celebration { position:relative; margin:calc(var(--seasonH) + 2.6svh) auto 0; width:min(98%, 67svh, 570px); height:70svh }
+.celebration .brand {font-size:clamp(15px,2.45svh,22px); color:#ffe8b3}
+#goldYear {
+  position:relative; color:#ffdf79; text-shadow:0 2px #ad4122,0 3px #63111b,0 0 17px #ffb741;
+  font:700 min(9.6svh,17vw,88px)/1.12 var(--mincho); letter-spacing:.055em;
+}
+.celebration img {
+  position:absolute; top:18%; left:50%; width:auto; height:81%; transform:translateX(-50%);
+  filter:drop-shadow(0 0 1.5px #ffffcf) drop-shadow(0 3px 7px #4c120f);
+  mask-image:linear-gradient(black 70%,transparent 99%);
+}
+.burst {
+  position:absolute; width:49%; aspect-ratio:1; color:#ffce62;
+  background:repeating-conic-gradient(currentColor 0 2.3deg,transparent 2.3deg 11.25deg);
+  mask-image:radial-gradient(transparent 0 14%,black 16% 20%,transparent 21% 27%,black 28% 42%,transparent 43% 47%,black 48% 52%,transparent 53% 59%,black 60% 62%,transparent 63%);
+}
+.burst.left {left:-13%;top:4%;color:#c8ed80}
+.burst.right {right:-16%;top:13%;color:#ff7251;--delay:.48s}
+.burst.middle {left:-19%;top:39%;width:56%;--delay:1.1s}
+.cheer {position:absolute; top:62%; width:100%; transform:rotate(-5deg)}
+.cheer h2 {
+  color:#fff4c0; font:700 min(12vw,8svh,68px)/1.05 var(--mincho); letter-spacing:.03em;
+  -webkit-text-stroke:4px #811725;paint-order:stroke fill;
+  text-shadow:0 3px #eab556,0 5px #70161e,0 6px 10px #240819;
+}
+.cheer h2 span {display:block; color:#ffdb69;font-size:1.09em;white-space:nowrap;letter-spacing:-.035em;margin-left:.3em}
+.cheer p {
+  display:inline-block; margin-top:1.8svh; padding:.25em 1.6em;
+  font-size:clamp(15px,2.56svh,21px);color:#fff4d5;letter-spacing:.04em;
+  background:linear-gradient(100deg,#871921,#c33521,#851323);
+  clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);
+  border-block:2px solid #fac968;
+}
+#skipYear {position:absolute;right:8px;top:calc(var(--seasonH) + 6px);background:#0c1228db; color:var(--gold);border:1px solid #d3b271;font-size:13px;padding:0 10px;pointer-events:auto}
+@media(prefers-reduced-motion:no-preference) {
+  #newYear {animation:finale 6.5s linear both}
+  .skyGlow {animation:spin 7s linear both}
+  .celebration img {animation:appear .58s cubic-bezier(.17,.92,.34,1.18) both}
+  .cheer {animation:rejoice .6s .31s cubic-bezier(.12,.93,.24,1.21) both}
+  .burst {animation:sparkles 2.1s var(--delay,0s) ease-out 3 both}
+}
+@keyframes finale {0%,100% {opacity:0} 5%,90% {opacity:1}}
+@keyframes spin {to{transform:translate(-50%,-50%) rotate(66deg)}}
+@keyframes appear {from{transform:translate(-50%,26%) scale(.6);opacity:0}}
+@keyframes rejoice {from{transform:scale(1.8) rotate(-14deg);opacity:0}}
+@keyframes sparkles {0%{transform:scale(.06);opacity:0}22%{opacity:1}100%{transform:scale(1.43);opacity:0}}
+@media(max-height:650px) {
+  #result:has(#tie:not([hidden])) #hint:not(.feedback) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #result:has(#tie:not([hidden])) article {width:min(91%,calc((100svh - 196px - var(--seasonH)) * .72))}
+  #result #stamps {margin-bottom:4px}
+  #result .result-links button {font-size:13px}
+  .festive #result article {width:min(91%,calc((100svh - 191px - var(--seasonH)) * .72))}
+}
+
+@media (max-height:650px) {
+  #result:has(#tie:not([hidden])):has(#card:not([hidden])) #hint.feedback {
+    position:fixed;top:calc(3px + var(--seasonH));z-index:2;
+    padding:5px 14px;background:#0a142c;color:var(--gold);border:1px solid #e5b972;pointer-events:none;
+  }
+}
+
+/* One row for the two seals and audio. Keep the view clear for tapping. */
+#soundQuick {
+  align-self:center; min-width:90px; min-height:44px; padding:0 12px;
+  color:#ffe8b6; font:700 14px/1.3 var(--mincho); border:1px solid #edcc8d;
+  background:#0c1830ed; border-radius:26px; box-shadow:0 2px 6px #0309167a;
+}
+#soundQuick::before {
+  content:""; width:14px; height:15px; background:currentColor;
+  clip-path:polygon(0 33%,32% 33%,78% 0,78% 100%,32% 67%,0 67%);
+}
+#soundQuick[data-state=on] {color:#142122;background:#ffdfa1}
+#soundQuick:is([data-state=error],[data-state=paused]) {background:#9b281b;color:white}
+#soundHint {margin-top:5px;color:var(--gold)}
+main:not(.walking) #soundQuick {margin-top:12px}
+.walking #visit {
+  --pad-top:max(9px, env(safe-area-inset-top), calc(var(--seasonH) + 6px));
+  --pad-bottom:max(1.65svh,env(safe-area-inset-bottom));
+  --tour-y:calc(clamp(46px,6.7svh,60px) + var(--pad-bottom) + clamp(43px,5.8svh,62px));
+  min-height:100svh; min-height:100dvh;
+}
+.walking #tour {bottom:var(--tour-y)}
+.walking #soundQuick {position:absolute;z-index:1;right:max(4%,env(safe-area-inset-right));top:var(--pad-top)}
+.walking:not(.intro) #visit .stations button,.walking #inspect {top:calc(var(--pad-top) + 54px)}
+.walking #stamps {top:calc(var(--pad-top) + 4px)}
+@media (max-aspect-ratio:1/1), (max-width:759px) {
+  main.walking {width:min(100%,700px)}
+  .walking #soundQuick {min-width:82px;padding-inline:6px;font-size:13px}
+  .walking #stamps {
+    left:4%; transform:none; width:calc(92% - 101px);max-width:304px;gap:5px;
+  }
+  .walking #stamps > span {letter-spacing:0;padding-inline:3px;font-size:clamp(13px,3.7vw,16px)}
+  .walking #stamps > span:first-child {flex:.88}
+  #map {padding-inline:9px}
+  #map #tips {font-size:12px;line-height:1.5}
+}
+@media (min-aspect-ratio:1/1) and (min-width:760px) {
+  main.walking {width:min(100%,1180px)}
+  .walking #tour {bottom:6svh}
+  .walking #soundQuick {right:max(5%,env(safe-area-inset-right))}
+}
+#priest,#wish,#sharing,#map {overscroll-behavior:contain}
+@media(max-height:650px) {
+  #map #tips {font-size:11px;line-height:1.35}
+  #map #soundHint {font-size:11px}
+  #options {margin-top:2px}
+}
+/* Keep the left cat's paws clear of the stick on short portrait screens. */
+@media(max-height:530px) and (orientation:portrait) {
+  .walking #tour {--size:62px;bottom:calc(var(--tour-y) - 6px);left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right))}
+}
+@media(max-height:530px) and (orientation:landscape) {
+  main.walking,main[data-view=promo],main[data-view=lot] {width:100%}
+  .walking #tour {bottom:max(12px,env(safe-area-inset-bottom));left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right));--size:62px}
+  .walking #visit .controls {width:min(49%,385px)}
+  .walking #guide {font-size:11px;line-height:1.25;margin-top:4px}
+  .walking #advance {font-size:16px;min-height:44px}
+  .walking #notice {bottom:calc(100% + 12px)}
+  #ceremony {padding-bottom:6px}
+  .wait {margin:6px auto}
+  #map[open] {width:min(96%,740px);padding:4px 10px;display:grid;grid-template-columns:1.15fr 1fr;gap:0 10px;align-content:center}
+  #map #plan {grid-row:1/7;grid-column:1;width:100%;margin:0;height:clamp(245px,75svh,320px)}
+  #map #tips {display:none}
+  #options {flex-wrap:wrap}
+  #map #options button {font-size:13px;padding-inline:4px}
+}
+/* Match the actual first camera during WebGL initialisation. This is
+   not a second screen, and no timer or extra interaction is required. */
+main.arriving:not([data-view=result]) {width:min(100%,1180px)}
+.arriving #visit {position:relative;min-height:100dvh;padding-top:max(89px,calc(var(--seasonH) + 55px))}
+.arriving #visit > :not(header,noscript) {visibility:hidden}
+@media (max-aspect-ratio:1/1), (max-width:759px) {
+  main.arriving:not([data-view=result]) {width:min(100%,700px)}
+}
+/* Walk immediately. The name fades on the first turn or step. */
+.walking #visit header {
+  position:absolute;top:calc(var(--pad-top) + 49px);width:100%;
+  isolation:isolate;
+  text-shadow:0 1px 4px #000,0 2px 8px #030719,0 0 16px #030719;
+}
+.walking #visit header::before {
+  content:"";position:absolute;z-index:-1;top:-22%;left:50%;transform:translateX(-50%);
+  width:min(100%,565px);height:145%;
+  background:radial-gradient(ellipse closest-side,#060d25bf 29%,#050e2b96 60%,transparent);
+}
+.walking #visit header .masthead {
+  text-shadow:0 1px 2px #000,0 0 4px #02061a,0 0 8px #030923;
+}
+.walking:not(.intro) #visit header {opacity:0;visibility:hidden}
+#visit .masthead {font-size:clamp(12px,1.7svh,15px);letter-spacing:.08em}
+#visit h1 {font-size:clamp(20px,min(5.8vw,3.5svh),31px);margin-top:3px}
+#visit h1 rt {font-size:.48em}
+.walking #visit .shortcuts {display:flex;gap:8px;justify-content:center}
+.walking #visit .shortcuts button {
+  flex:1;min-height:clamp(46px,6.7svh,60px);font-size:clamp(16px,min(4.8vw,2.4svh),21px);letter-spacing:.04em
+}
+#advance::before {background:linear-gradient(#345d51,#133e36)}
+#visit .shortcuts {display:none}
+#visit.bowing #gesture {opacity:1}
+#visit.bowing .stations {visibility:hidden}
+#visit.bowing #guide {font-weight:700;color:var(--gold)}
+#visit .point {
+  position:absolute;top:max(23%,calc(var(--pad-top) + 55px));width:94px;
+  transform:translateX(-50%); color:#fff4cd;background:#761f18f5;
+  border:1px solid var(--gold);box-shadow:0 1px 5px #040716,inset 0 0 0 3px #ffffff20;
+  font:700 17px/1.2 var(--mincho);
+}
+#visit #hallMarker {background:#123e35f7}
+.walking #visit :is(.point,.stations button)::after {
+  content:"";position:absolute;top:calc(100% + 4px);left:calc(50% - 14px);
+  width:28px;height:20px;border:0;background:#ffe08c;pointer-events:none;
+  clip-path:polygon(50% 100%,0 34%,0 0,50% 56%,100% 0,100% 34%);
+}
+.walking #visit :is(.point,.stations button)::before {
+  content:"";position:absolute;top:calc(100% + 3px);left:calc(50% - 16px);
+  width:32px;height:24px;background:#621f11;pointer-events:none;
+  clip-path:polygon(50% 100%,0 34%,0 0,50% 52%,100% 0,100% 34%);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .walking #visit header {transition:opacity .25s,visibility .25s}
+  .walking #visit :is(.point,.stations button)::before,
+  .walking #visit :is(.point,.stations button)::after {animation:beckon .92s ease-in-out infinite alternate}
+  #visit.bowing #gesture svg {animation:bowDown .82s ease-in-out both}
+}
+@keyframes beckon {from{transform:translateY(0)} to{transform:translateY(8px)}}
+@keyframes bowDown {50%{transform:translateY(9px) scale(.94)}}
+@media(max-width:360px) {
+  .walking #stamps > span {font-size:12px}
+  .walking #soundQuick {min-width:78px;font-size:12px}
+  .walking #stamps {width:calc(92% - 92px);top:calc(var(--pad-top) + 7px)}
+}
+
+/* Use the space at the side of the slip on a phone turned sideways. */
+@media (max-height:530px) and (min-width:540px) and (orientation:landscape) {
+  #wish[open] {
+    width:min(95vw,630px);padding:12px 10px 4px;
+  }
+  #wish #blessing {position:relative;padding-left:39%}
+  #wish #appleSpirit {position:absolute;inset:0 auto auto 0;width:38%;height:100%;margin:0}
+  #wish #words {min-height:70px;padding-top:0}
+  #wish #prayerLine {font-size:21px}
+  #wish #stamps {margin-bottom:4px}
+  #wish #deityTitle {margin:3px auto}
+  #wish #wishClose {margin-left:39%}
+  #wish #invitation {font-size:14px}
+  main[data-view=result] {width:min(100%,770px)}
+  main #result:has(#card:not([hidden])) {
+    display:grid;grid-template-columns:minmax(155px,36%) minmax(265px,1fr);
+    align-content:center;justify-items:center;gap:5px 12px;
+    padding:calc(var(--seasonH) + 6px) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    min-height:100svh;
+  }
+  main #result:has(#card:not([hidden])) article {
+    grid-area:1/1/7/2;width:min(100%,(100svh - var(--seasonH) - 20px)*.72);
+  }
+  main #result:has(#card:not([hidden])) > :not(article) {grid-column:2}
+  main #result .actions,main #result #tie {margin-top:0;width:min(97%,345px)}
+  main #result .actions > * {font-size:15px}
+  main #result .result-links button {padding:0 7px}
+  main #result #hint {margin:0}
+  #sharing[open] {width:min(90%,680px);padding:8px}
+  #sharing textarea {height:clamp(106px,34svh,170px)}
+  #sharing #instructions {font-size:12px}
+}
+
+/* Below 808 px the duplicate name can cover the large wooden sign. Keep
+   the actual board tappable, the shortcut labelled and the arrow above it. */
+.walking:not(.intro) #visit .stations button.on-board {
+  top:var(--sign-y);left:var(--sign-x);width:var(--sign-w);height:var(--sign-h);
+  padding:0;font-size:0;gap:0;color:transparent;background:none;border:none;box-shadow:none;
+}
+.walking #visit .stations button.on-board span {display:none}
+.walking #visit .stations .on-board::before {top:-35px}
+.walking #visit .stations .on-board::after {top:-34px}
+.walking #visit .stations .on-board.tight::after,
+.walking #visit .stations .on-board.tight::before {display:none}
+
+/* Conversations at the apple tree. Keep the original flat shrine usable too. */
+#plan button[data-place=grove] {white-space:pre-line;line-height:1.35;color:#fff2c9;background:#15403b}
+#guests {display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:10px auto 0;width:94%}
+#guests p {width:100%;font:700 14px/1.4 var(--mincho);color:var(--gold);text-shadow:0 1px 4px #070d1e}
+.guestTag {
+  border:1px solid var(--ink);color:#fff9ec;background:linear-gradient(#1d3044,#0a1429);
+  padding:0 10px;min-width:76px;box-shadow:0 3px 6px #010614aa,inset 0 0 0 3px #0e1728;
+  border-radius:7px;white-space:nowrap;letter-spacing:.02em;font-size:15px;gap:6px;
+}
+.guestTag::before {content:"";height:13px;width:16px;background:var(--ink);
+  clip-path:polygon(0 0,100% 0,100% 78%,48% 78%,23% 100%,23% 78%,0 78%);
+  mask:radial-gradient(circle at 25% 39%,transparent 1px,#000 1.3px) 0 0/100% 100%,
+       radial-gradient(circle at 50% 39%,transparent 1px,#000 1.3px),
+       radial-gradient(circle at 75% 39%,transparent 1px,#000 1.3px);
+  mask-composite:intersect;
+}
+.walking #guests {display:contents}
+.walking #guests:not(.inSight),.walking #guests p,.walking #guests .out {display:none}
+.walking #guests button {position:absolute;min-width:0;padding:0 3px;transform:translateX(-50%);z-index:1}
+.walking #guests button::after {content:"";position:absolute;top:100%;border:7px solid transparent;border-top-color:var(--ink)}
+.walking #guests button:active {transform:translateX(-50%) scale(.96)}
+#musicNote {color:#ffebb8;text-shadow:0 1px 5px #081125;font-size:12px}
+.walking #musicNote {display:none}
+@media(max-height:530px) and (orientation:landscape) {
+  .walking #musicNote {display:block;position:absolute;right:max(4%,env(safe-area-inset-right));top:calc(var(--pad-top) + 46px);font-size:11px;background:#09152cdb;padding:1px 5px}
+}
+.castChat {width:min(94vw,744px);padding:0;max-height:calc(98svh - var(--seasonH));border:1px solid #f1c580;
+  background:linear-gradient(122deg,#1a273f,#0b1429 83%);box-shadow:0 15px 60px #03061391,inset 0 0 0 4px #0d1828,inset 0 0 0 5px #b9955c55;
+  overscroll-behavior:contain;text-align:left}
+.castChat[open] {display:grid;grid-template-columns:43% 1fr}
+.castChat::backdrop {background:#020a1e99;backdrop-filter:blur(3px)}
+.guestScene {position:relative;overflow:hidden;isolation:isolate;display:grid;place-items:end center;
+  background:radial-gradient(ellipse at 50% 50%,#af533b66,transparent 75%),linear-gradient(145deg,#512330,#311b2a 65%,#161828);
+  border-right:1px solid #ebbd81}
+[data-person=ageha] .guestScene {background:radial-gradient(ellipse at 50% 50%,#d0627666,transparent 75%),linear-gradient(145deg,#742b39,#3f202e 65%,#171629)}
+[data-person=minto] .guestScene {background:radial-gradient(ellipse at 50% 50%,#4d926b66,transparent 75%),linear-gradient(145deg,#104d49,#0b3439 65%,#101f2f)}
+.guestScene::before {content:"";position:absolute;inset:0;opacity:.18;
+  background:radial-gradient(circle at 50% 100%,transparent 28%,var(--ink) 29% 31%,transparent 32% 46%,var(--ink) 47% 49%,transparent 50%) 0 0/36px 18px,
+    radial-gradient(circle at 50% 100%,transparent 28%,var(--ink) 29% 31%,transparent 32% 46%,var(--ink) 47% 49%,transparent 50%) 18px 9px/36px 18px}
+.guestMoon {position:absolute;top:10%;width:83%;aspect-ratio:1;background:radial-gradient(circle at 60% 32%,#fff3c0,#ebbf75 67%,#db964f);
+  border-radius:50%;outline:1px solid #f7d296;outline-offset:5px;box-shadow:0 0 52px #ffca6726}
+#guestArt {position:absolute;bottom:0;max-height:96%;width:101%;height:auto;object-fit:contain;object-position:center bottom;
+  filter:drop-shadow(0 10px 10px #0908166b)}
+#guestChat[data-person=minto] #guestArt {width:110%;max-height:93%;left:-4%}
+.guestText {padding:32px 30px 10px;align-self:center;min-width:0}
+.guestPlace {font:700 13px/1.2 var(--mincho);letter-spacing:.22em;color:var(--gold);display:flex;align-items:center;gap:9px}
+.guestPlace::before {content:"";width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
+.guestPlace::after {content:"";height:1px;width:36%;background:linear-gradient(90deg,#e6b97a88,transparent)}
+#guestName,#priestTitle {display:inline-block;color:var(--ink);font:700 30px/1.3 var(--mincho);letter-spacing:.09em;margin:15px 10px 0 0}
+#guestShop {display:inline-block;color:var(--ink);font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.14em}
+#guestWords,#line {white-space:pre-line;min-height:5.4em;font:500 17px/1.8 "Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;margin:14px 0 10px;line-break:strict}
+#guestChoices {display:grid;gap:8px}
+#guestChoices button {
+  min-height:48px;background:linear-gradient(110deg,#1a2841,#122039);
+  border:1px solid #b5996a;color:#fff2da;padding:7px 14px;justify-content:flex-start;gap:12px;
+  border-radius:3px;font-size:16px
+}
+#guestChoices button::before {content:"";width:6px;height:6px;border:1px solid #caa16d;transform:rotate(45deg);margin-inline:3px}
+#guestChoices button[aria-pressed=true] {color:#121d2c;background:var(--ink);border-color:#fff0c8}
+#guestChoices button[aria-pressed=true]::before {background:#7b3026;border-color:#7b3026}
+#guestChat form {text-align:center;margin:3px 0 0}
+#guestEnd {color:#f9d79e;font-size:15px;letter-spacing:.1em;padding:0 20px}
+:is(#guestClose,#priestClose) {position:absolute;right:7px;top:7px;color:var(--gold);font:400 26px/1 system-ui;width:44px;border-radius:50%;background:#0c162abf}
+:is(#guestClose,#priestClose):focus-visible {outline-offset:-4px}
+@media (min-width:520px) and (max-height:540px) {
+  .guestText {padding:12px 18px 4px}
+  .castChat[open] {grid-template-columns:37% 1fr}
+  #guestName,#priestTitle {font-size:23px;margin-top:6px}
+  #guestWords,#line {font-size:15px;line-height:1.45;min-height:4.35em;margin:5px 0}
+  #guestChoices {gap:6px}
+  #guestChoices button {font-size:15px;min-height:44px}
+  #guestChat form {margin:0}
+}
+@media (max-width:519px), (max-width:600px) and (min-height:541px) {
+  .castChat {width:min(93vw,402px)}
+  .castChat[open] {display:block}
+  .guestScene {height:clamp(132px,32svh,272px);border:0;border-bottom:1px solid #efc689}
+  .guestMoon {width:auto;height:114%;top:12%}
+  #guestArt,#guestChat[data-person=minto] #guestArt {width:auto;height:114%;max-height:none;left:50%;top:3%;transform:translateX(-50%)}
+  #guestChat[data-person=minto] #guestArt {height:108%}
+  .guestText {padding:12px 19px 3px;position:relative}
+  .guestPlace {position:absolute;right:15px;top:24px;font-size:11px;letter-spacing:.06em}
+  .guestPlace::after {display:none}
+  #guestName,#priestTitle {font-size:25px;margin:0 7px 0 0}
+  #guestShop {font-size:10px;letter-spacing:.06em}
+  #guestWords,#line {font-size:16px;min-height:4.9em;line-height:1.6;margin:10px 0}
+  #guestChoices button {min-height:45px}
+}
+@media(max-width:365px) {
+  .guestPlace {display:none}
+  .guestText {padding-inline:13px}
+  #guestWords,#line {font-size:15px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .castChat[open] .guestText {animation:guestIn .22s ease-out both}
+  @keyframes guestIn {from{opacity:0;translate:0 5px}}
+}
+#mapButton span {display:none}
+.walking.intro #mapButton {position:relative}
+.walking.intro #mapButton span {
+  display:block;position:absolute;bottom:calc(100% + 7px);white-space:nowrap;right:-5px;
+  background:#123c37f5;border:1px solid #f5ca85;border-radius:4px;padding:5px 8px;
+  color:#ffefd3;font-size:13px;box-shadow:0 2px 5px #060b19aa
+}
+.walking.intro #mapButton span::after {content:"";position:absolute;top:100%;right:35%;border:5px solid transparent;border-top-color:#f5ca85}
+@media(max-height:415px){.walking.intro #mapButton span {padding:3px 5px;font-size:12px}}
+/* The tour controls share a row with shortcuts at intermediate heights too. */
+@media (min-width:760px) and (min-height:531px) and (max-height:599px) {
+  .walking #visit .controls {width:min(62%,520px)}
+}
+/* The priest shares the visitors' framing, dialogue type and gold moon.
+   His tall cap and wide sleeves need slightly more room on narrow screens. */
+#priest {--ink:#ffdb96}
+#priest .guestScene {background:radial-gradient(ellipse at 50% 35%,#69345d66,transparent 72%),linear-gradient(145deg,#452441,#241930 65%,#12152b)}
+#portrait {position:absolute;top:2%;left:50%;transform:translateX(-50%);width:auto;height:182%;max-width:134%;object-fit:contain;object-position:center top;
+  filter:drop-shadow(0 10px 10px #0908166b)}
+#priestTitle span {font-size:.64em;margin-right:.55em;vertical-align:.08em}
+#line {text-wrap:balance}
+#priest .guestText {padding-bottom:12px}
+#drawAtAdam {width:100%;min-height:48px}
+#chatMore {margin-top:6px;text-align:center}
+#chatMore summary {font:700 16px/44px var(--mincho);color:var(--gold);cursor:pointer}
+#chatMore summary::marker {font-size:.8em}
+#topics {margin:0}
+#priestEnd {text-align:center}
+#priest .plain {padding:0 10px;margin:0;font-size:14px}
+@media (min-width:601px) and (min-height:541px) {
+  #priest .guestText {min-height:372px;padding-top:37px}
+  #priest:has(details[open]) #portrait {height:160%}
+}
+@media (max-width:519px), (max-width:600px) and (min-height:541px) {
+  #portrait {height:201%}
+  #priest .guestText {padding-bottom:6px}
+  #priest:has(details[open]) .guestScene {height:clamp(108px,26svh,244px)}
+}
+@media (max-height:650px) {
+  #priest .guestText {padding-block:8px 5px}
+  #priest #line {min-height:0;margin-block:8px}
+  #chatMore {margin:0}
+  #priest:has(details[open]) #drawAtAdam {display:none}
+}
+@media (min-width:520px) and (max-height:540px) {
+  #portrait {height:189%}
+  #priest:has(details[open]) #portrait {height:166%}
+  #priest #line {min-height:4.35em}
+}
+@media (min-width:520px) and (max-height:370px) {
+  #priest .guestText {position:relative;padding:7px 14px}
+  #priest .guestPlace {display:none}
+  #priest #line {margin-block:11px 6px}
+  #priest #priestEnd {position:absolute;right:52px;top:4px}
+  #priest .plain {font-size:13px;padding:0 5px}
+  #priestTitle {font-size:21px}
+  #guestChat .guestPlace {display:none}
+  #guestWords {margin-block:4px}
+}
+
+#guestChat[data-person=hajime] .guestScene {background:linear-gradient(150deg,#1c345b,#283b68 50%,#111b37)}
+#guestChat .guestScene #guestArt {width:auto;max-width:100%;height:97%;max-height:97%;object-position:center bottom;left:50%;bottom:0;top:auto;transform:translateX(-50%)}
+.castChat .guestMoon {width:78%}
+main:not(.walking) #guests {max-width:416px;gap:5px}
+main:not(.walking) #guests p,#visit #musicNote {color:#ffefc4;background:#09142def;padding:3px 6px;width:max-content;margin-inline:auto}
+main:not(.walking) #guests p {width:100%;max-width:100%}
+main:not(.walking) #guests button {min-width:0;flex:1 1 20%;padding-inline:4px;font-size:14px}
+@media (max-width:519px), (max-width:600px) and (min-height:541px) {
+  #guestChat .guestScene #guestArt {height:118%;max-height:none;width:auto;max-width:92%;top:3%;bottom:auto;object-position:center top}
+  .castChat .guestMoon {width:auto;height:108%;top:10%}
+}
+@media (max-width:365px) {
+  #guests .guestTag {gap:3px;font-size:14px}
+  #guests .guestTag::before {display:none}
+}
+@media (max-height:530px) and (orientation:landscape) {
+  .walking #visit #musicNote {width:86px;line-height:1.38;padding:3px 5px;word-break:keep-all}
+}

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>水煙VSと水煙前線のゲーム紹介｜双亜布留神社</title>
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="shrine.css">
+<style>
+body { padding:max(20px,env(safe-area-inset-top)) 14px max(26px,env(safe-area-inset-bottom)) }
+body::before {display:none}
+main {width:min(100%,730px);box-shadow:none}
+h1.brand {margin:.6em auto 1.2em;letter-spacing:.08em}
+section {display:grid;grid-template-columns:minmax(0,1fr) 56%;align-items:center;gap:18px;padding:20px;
+  background:radial-gradient(ellipse at top,#572039,#220e22);border:1px solid #ffdf9866;margin:16px 0;scroll-margin:12px}
+#front {background:radial-gradient(ellipse at top,#214762,#0e1c36)}
+.game-name {padding:16px 8px 12px;margin-bottom:16px;border-block:1px solid #fbda9e8f;background:linear-gradient(#13061920,#11052150 55%,#1e0824cf),url(assets/cm/duel.svg) 45% 25%/cover}
+#front .game-name {background-image:linear-gradient(#08173720,#0b102f42 55%,#08152cba),url(assets/cm/horizon.svg)}
+section h2 img {display:block;margin:0 auto;width:84%;height:clamp(94px,14vw,156px);object-fit:contain;filter:drop-shadow(0 3px 4px #0a071d)}
+.game-name h3 {margin:8px auto 0;font-size:clamp(15px,2.8vw,17px);color:#fff4d9;line-height:1.4;letter-spacing:.07em;text-shadow:0 1px 2px #170820}
+section .switch {display:inline-flex;margin-top:4px}
+.scenes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+figure {margin:0}
+figure a {display:block;border:0}
+figure img {width:100%;height:auto;display:block;border:1px solid #deb772;border-radius:5px}
+figcaption {margin:0 0 8px;color:#ffdc96;font:700 clamp(13px,3.8vw,16px)/1.55 var(--mincho)}
+figcaption span {color:#abd7d2;font:600 .78em system-ui;letter-spacing:.06em;margin-right:.4em}
+#vs figcaption span {color:#ffb5c2}
+.scenes .enlarge {grid-column:1/-1;margin:0;text-align:center;color:#f7e2bd;font-size:13px;line-height:1.45}
+#zoom {padding:0;width:min(96vw,702px);max-width:96vw;max-height:94vh;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;background:#080f22}
+#zoom form {position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#101d36;border-bottom:1px solid #ccac76}
+#zoom button {font-size:15px;color:var(--gold)}
+#zoom img {display:block;width:100%;height:auto}
+html:has(#zoom[open]) {overflow:hidden}
+.storyline {margin:8px 2px 0;text-align:left;font:700 14px/1.65 var(--mincho);color:#fff7e3}
+.storyline b {color:#ffdc96;display:block;font-size:13px;margin-bottom:3px}
+#zoom .storyline {padding:12px 16px;margin:0;background:#101d36;font-size:16px}
+#zoom:has(.storyline:not([hidden])) {width:min(96vw,640px)}
+#zoom[data-landscape="true"] {width:min(96vw,1150px)}
+.scenes {align-items:start}
+#vs figure:nth-of-type(2) img {aspect-ratio:390/844;object-fit:contain;background:#100c1e}
+#front .scenes {grid-template-columns:repeat(12,minmax(0,1fr));row-gap:14px}
+#front figure:nth-of-type(1) {grid-column:span 5}
+#front figure:nth-of-type(2) {grid-column:span 7}
+#front figure:nth-of-type(3) {grid-column:span 8}
+#front figure:nth-of-type(4) {grid-column:span 4}
+#front .storyline {
+  grid-column:1/-1;margin:0;border-left:2px solid #edc888;padding:8px 14px 10px;
+  background:linear-gradient(110deg,#09142b,#070e20);font-size:clamp(14px,3.7vw,16px);text-wrap:balance
+}
+#front .storyline b {color:#ffdc96;letter-spacing:.1em}
+#front figcaption {font-size:clamp(13px,1.43vw,14px)}
+#front figcaption span {color:#b3d7ed}
+#front figure:nth-of-type(3) {align-self:start}
+.description p span {white-space:nowrap}
+@media (min-width:591px) {
+  main {width:min(100%,960px)}
+  section {grid-template-columns:minmax(0,1fr) 59%;align-items:start}
+  .description {align-self:start;position:sticky;top:20px}
+  .scenes {max-width:476px;justify-self:center;gap:12px}
+}
+h3, .description p, #zoom .storyline {text-wrap:balance}
+section:target {border-color:var(--gold)}
+h3 {font:700 19px/1.65 var(--mincho);margin:.4em 0;color:#ffe3ad}
+p {margin:1em 0;text-align:left;line-height:1.9;font-size:15px}
+a {color:var(--gold);border-bottom:1px solid #eac17a;font-size:15px}
+@media(max-width:590px){
+ section {display:flex;flex-direction:column;gap:12px;padding:14px}
+ section h2 img {height:clamp(90px,24vw,118px)} .game-name {margin-bottom:10px}
+ h3 {font-size:17px;margin:5px 0 10px}
+ p {line-height:1.7;font-size:14px;margin:0}
+ .scenes {order:1;width:100%;gap:9px}
+ .switch, .about {order:2}
+ .description {display:contents}
+}
+</style>
+</head>
+<body>
+<main>
+<h1 class="brand">シーシャのゲーム２作品</h1>
+<section id="vs">
+  <div class="description">
+    <div>
+      <div class="game-name"><h2><img src="assets/vs/logo.svg" alt="水煙VS（シーシャバーサス）"></h2>
+      <h3>シーシャバトルゲーム</h3></div>
+      <p>なるの「KEMURIYA」から？　それともアダムの「EDEN」から？　４つの店を好きな順に回って、店主と一台勝負。</p>
+    </div>
+    <p class="about">葉は全部で12g。甘いバニラで押し切る？　ミントを少し混ぜる？　審査員はその店の常連３人。好みを読んで配合を決めたら、仕上げの吸い出し。あと一口、温める？</p>
+    <a class="switch" href="#front">水煙前線も見る ↓</a>
+  </div>
+  <div class="scenes">
+    <figure>
+      <figcaption><span>01</span>ステージ選択</figcaption>
+      <a data-title="ステージ選択" href="assets/vs/stage.webp" aria-label="ステージ選択の画面を拡大"><img loading="lazy" src="assets/vs/stage.webp" width="390" height="844" alt="なる・あげは・アダム・みんとの４店から、なるのKEMURIYAを選んだ画面"></a>
+    </figure>
+    <figure>
+      <figcaption><span>02</span>対戦開始</figcaption>
+      <a data-title="はじめ VS なる" href="assets/vs/opening.webp" aria-label="対戦開始画面を拡大"><img loading="lazy" src="assets/vs/opening.webp" width="640" height="1280" alt="青いはじめと赤いなるが向かい合う対戦開始のカット"></a>
+    </figure>
+    <figure>
+      <figcaption><span>03</span>葉を配合</figcaption>
+      <a data-title="葉を配合する" href="assets/vs/mix.webp" aria-label="水煙VSの配合画面を拡大"><img loading="lazy" src="assets/vs/mix.webp" width="390" height="844" alt="バニラの葉を12g入れた器と秤。フレーバーごとに審査員の好みが見える"></a>
+    </figure>
+    <figure>
+      <figcaption><span>04</span>吸い出し</figcaption>
+      <a data-title="仕上げの吸い出し" href="assets/vs/pull.webp" aria-label="吸い出しの画面を拡大"><img loading="lazy" src="assets/vs/pull.webp" width="390" height="844" alt="はじめがホースをくわえ、温度と口数を確かめる。針の位置で吸い方を調整する画面"></a>
+    </figure>
+    <p class="enlarge">ゲーム画面をタップして拡大</p>
+  </div>
+</section>
+<section id="front">
+  <div class="description">
+    <div>
+      <div class="game-name"><h2><img src="promo.webp" alt="水煙前線 -EN:CODE-"></h2>
+      <h3>シーシャバトルRPG</h3></div>
+      <p>シーシャ屋「tonari」の見習い、<span>逢縁はじめ</span>。<br>今日は、誰に会いに行く？　橙須の街を歩き、ライバルと交流して新しい技を覚えよう。</p>
+    </div>
+    <p class="about">みんとと交わした約束は、一枚のチェキに。大会の客席では、つむぎのペンがふと止まる。街で出会った人たちと、はじめの物語をたどろう。</p>
+    <a class="switch" href="#vs">水煙VSも見る ↑</a>
+  </div>
+  <div class="scenes">
+    <figure>
+      <figcaption><span>01</span>橙須を歩く</figcaption>
+      <a data-title="橙須の街を歩く" href="assets/front/city-day.webp" aria-label="橙須のマップを拡大"><img loading="lazy" src="assets/front/city-day.webp" width="700" height="1515" alt="昼の橙須のマップ。商店街の向こうのKEMURIYAに行き先を合わせる"></a>
+    </figure>
+    <figure>
+      <figcaption><span>02</span>約束のチェキ</figcaption>
+      <a data-title="約束のチェキ" href="assets/front/minto-cheki.webp" aria-label="みんとのチェキを拡大"><img loading="lazy" src="assets/front/minto-cheki.webp" width="1024" height="1536" alt="緑のリボンをつけて笑顔でピースをするみんと"></a>
+    </figure>
+    <figure>
+      <figcaption><span>03</span>大会の舞台</figcaption>
+      <a data-title="大会の舞台" href="assets/front/contest.webp" aria-label="大会のスチルを拡大"><img loading="lazy" src="assets/front/contest.webp" width="1600" height="900" alt="ライトの下ではじめ、なる、アダム、みんとが並んで一台ずつシーシャを作る"></a>
+    </figure>
+    <figure>
+      <figcaption><span>04</span>つむぎ</figcaption>
+      <a aria-describedby="last-row" data-title="客席のつむぎ" href="assets/front/watch.webp" aria-label="大会を見守るつむぎの横顔を拡大"><img loading="lazy" src="assets/front/watch.webp" width="1024" height="1536" alt="世界大会の決勝。観客席でペンを止め、白い紙を胸に抱いてはじめを見つめるつむぎの横顔"></a>
+    </figure>
+    <p id="last-row" class="storyline"><b>決勝の客席</b>いちばん後ろの席で、<br>つむぎのペンが止まっていた。</p>
+    <p class="enlarge">タップで拡大　・　客席の一節は第４章より</p>
+  </div>
+</section>
+<a href="./">双亜布留神社へ戻る</a>
+</main>
+<dialog id="zoom" aria-labelledby="zoomTitle">
+  <form method="dialog"><strong id="zoomTitle"></strong><button autofocus>閉じる ×</button></form>
+  <img alt="">
+  <p class="storyline" hidden></p>
+</dialog>
+<script>
+const zoom = document.querySelector('#zoom');
+if (zoom.showModal) {
+  for (const link of document.querySelectorAll('figure a')) {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const shot = link.querySelector('img');
+      const enlarged = zoom.querySelector('img');
+      enlarged.src = shot.currentSrc || shot.src;
+      enlarged.alt = shot.alt;
+      zoom.querySelector('strong').textContent = link.dataset.title;
+      const line = document.getElementById(link.getAttribute('aria-describedby'));
+      const caption = zoom.querySelector('.storyline');
+      caption.replaceChildren(...(line ? Array.from(line.childNodes, n => n.cloneNode(true)) : []));
+      caption.hidden = !line;
+      zoom.dataset.landscape = String(shot.naturalWidth > shot.naturalHeight);
+      zoom.showModal();
+      zoom.scrollTop = 0;
+    });
+  }
+}
+</script>
+</body>
+</html>

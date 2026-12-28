@@ -1,0 +1,536 @@
+import { host, touchesPriest, shopSign } from './priest.js';
+import { pointToGuest, placeNames } from './visitors.js';
+import { catPlaces } from './cats.js';
+import { makeMesh } from './mesh.js';
+import { buildGrounds, groundsBounds, stations } from './grounds.js';
+import { createNavigation } from './navigation.js';
+import { makeRenderer, viewBasis, fieldOfView } from './renderer.js';
+
+export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
+  const el=id=>document.getElementById(id);
+  const main=document.querySelector('main'), canvas=el('world'), map=el('map'), stick=el('stick');
+  const priest=el('priest'), wish=el('wish'), guestChat=el('guestChat');
+  const paused=()=>map.open || priest.open || wish.open || guestChat.open;
+  const keyNames=['KeyW','KeyS','KeyD','KeyA','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+  const keys=new Set();
+  const camera={...stations.entry, y:1.63};
+  // Ask for a packed depth/stencil buffer so a compatible browser can
+  // restore the static scene directly. Other devices can use two passes.
+  const options={antialias:false,alpha:false,depth:true,powerPreference:'low-power'};
+  const gl=canvas.getContext('webgl2',{...options,stencil:true}) ||
+    canvas.getContext('webgl2',options);
+  if(!gl) return null;
+  const mesh=makeMesh();
+  const nav=createNavigation(groundsBounds,buildGrounds(mesh));
+  const distance=p=>Math.hypot(camera.x-p.x,camera.z-p.z);
+  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  let watchingCats=false;
+  let renderer, enabled=true, active=false, ready=false, intro=true;
+  let look=null, drag=null, joyX=0, joyZ=0, route=[], goal=null, landing=null;
+  let last=0, raf, time=0, gait=0, messageEnd=0, gestureStart=-10;
+  // The last tier is reserved for persistent stalls on slower renderers.
+  // Manual input and a camera stop always have independent time budgets.
+  const walkScales=[.46,.56,.8,1];
+  let moved=false, dirty=true, tier=2, lastResize=0, lowFrames=0, fastFrames=0;
+  let lastBusy=0, preview=false, present=0, pendingSize=false;
+  let shown='';
+  const moving=()=>route.length>0;
+  const current=()=>!hasPrayed() ? 'hall' : !hasTicket() ? 'slips' : null;
+  // Follow the very same world-space poses that were last drawn. Keep audio
+  // independent of the frame rate, including the static reduced-motion view.
+  let catDistance=0, catTimer, calling=-1, nextVoice=0, voiceEnds=0, blurred=false;
+  function listen() {
+    clearTimeout(catTimer);
+    const now=performance.now();
+    if(!active || !sound.enabled || blurred || paused()) {
+      sound.hush(); calling=-1; nextVoice=0; return;
+    }
+    if(!nextVoice) nextVoice=now+3000+Math.random()*2000;
+    if(now>=voiceEnds) calling=-1;
+    const poses=catPlaces(catDistance);
+    function locate(i) {
+      const dx=poses[i][0]-camera.x, dz=poses[i][1]-camera.z;
+      const d=Math.max(.25,Math.hypot(dx,dz));
+      if(d>=7 || (i===2 && camera.z < -3.1)) return null;
+      const right=(dx*Math.cos(camera.yaw)+dz*Math.sin(camera.yaw))/d;
+      const front=(dx*Math.sin(camera.yaw)-dz*Math.cos(camera.yaw))/d;
+      return {pan:clamp(right*1.3,-.91,.91), level:Math.min(.92,(7-d)*.19)*(.9+.1*front)};
+    }
+    if(calling>=0) {
+      const source=locate(calling);
+      if(source) sound.aim(source.pan,source.level);
+      else { sound.hush(); calling=-1; }
+    } else if(now>=nextVoice && time-gestureStart>2.25) {
+      const nearby=poses.map((_,i)=>i).filter(i=>locate(i)?.level>.09);
+      if(nearby.length) {
+        const i=nearby[Math.floor(Math.random()*nearby.length)], source=locate(i);
+        if(sound.meow(source.pan,source.level)) {
+          calling=i; voiceEnds=now+1000; nextVoice=now+15000+Math.random()*13000;
+        }
+      }
+    }
+    catTimer=setTimeout(listen,calling>=0 ? 55 : 350);
+  }
+  const audioState=new MutationObserver(listen);
+  audioState.observe(el('sound'),{attributes:true,attributeFilter:['aria-pressed']});
+  for(const modal of [map,priest,wish,guestChat]) audioState.observe(modal,{attributes:true,attributeFilter:['open']});
+  window.addEventListener('blur',()=>{ blurred=true; listen(); });
+  window.addEventListener('focus',()=>{ blurred=false; listen(); });
+
+  function note(text,duration=3) {
+    el('notice').textContent=text;
+    el('notice').hidden=!text;
+    messageEnd=time+duration;
+  }
+
+  function cancelRoute() {
+    route=[]; goal=landing=null;
+  }
+  function resetInput() {
+    keys.clear(); look=drag=null; joyX=joyZ=0;
+    stick.lastElementChild.style.transform='';
+  }
+  function manual() {
+    if(!active) return;
+    if(!moving() && keys.size===0 && drag===null && !look) last=0;
+    intro=false;
+    watchingCats=false;
+    cancelRoute();
+    dirty=true;
+  }
+  function label(id,text) {
+    const item=el(id);
+    if(item.textContent!==text) item.textContent=text;
+  }
+  function byBox() {
+    return camera.z>-6.07 && camera.z<.75 && Math.abs(camera.x)<2.6;
+  }
+  // A second prompt would cover a face or the inscription on a short screen.
+  // Anchor the same accessible button to the actual sign when it is visible.
+  function labelSign(button,near,sign) {
+    const W=canvas.clientWidth,H=canvas.clientHeight;
+    let attached=false;
+    if(near && H<808) {
+      const [u,v]=fieldOfView(W,H),m=viewBasis(camera);
+      function project(x,y) {
+        const dx=sign.x+x-camera.x,dy=sign.y+y-camera.y,dz=sign.z-camera.z;
+        const coord=i=>m[i]*dx+m[i+3]*dy+m[i+6]*dz;
+        const d=coord(2);
+        return [.5*W*(1+coord(0)/(d*u)),.5*H*(1-coord(1)/(d*v)),d];
+      }
+      const [x,y,d]=project(0,0);
+      const w=clamp(Math.abs(project(sign.hw,0)[0]-project(-sign.hw,0)[0]),50,.83*W);
+      const h=clamp(Math.abs(project(0,sign.hh)[1]-project(0,-sign.hh)[1]),44,83);
+      const floor=Math.max(46,el('soundQuick').getBoundingClientRect().bottom+2);
+      const top=Math.max(floor,y-h*.5);
+      if(d>1.9 && y>floor-1 &&
+          y+h*.5<H*.71 && x>w*.5 && x<W-w*.5) {
+        const set=(k,t)=>button.style.setProperty('--sign-'+k,Math.round(t)+'px');
+        set('x',x);set('y',top);set('w',w);set('h',h);
+        attached=true;
+        button.classList.toggle('tight',top<floor+37);
+      }
+    }
+    button.classList.toggle('on-board',attached);
+  }
+  function hud() {
+    main.classList.toggle('intro',intro);
+    el('inspect').hidden=moving() || distance(stations.eden)>1.18;
+    // Keep the encounter optional. Show the prompt while facing the counter.
+    const npcX=host.x-camera.x, npcZ=camera.z-host.z;
+    const depth=npcX*Math.sin(camera.yaw)+npcZ*Math.cos(camera.yaw);
+    const lateral=npcX*Math.cos(camera.yaw)-npcZ*Math.sin(camera.yaw);
+    const canTalk=!moving() && depth>.68 && depth<6.15 && Math.abs(npcX)<2.2 &&
+      Math.abs(lateral)<.4*depth && camera.z>-3.1 && Math.abs(camera.pitch)<.58;
+    el('talk').classList.toggle('nearby',canTalk);
+    const sin=Math.sin(camera.yaw), cos=Math.cos(camera.yaw);
+    const boxDepth=-camera.x*sin+(camera.z+6.1)*cos;
+    const boxSide=-camera.x*cos-(camera.z+6.1)*sin;
+    const canWish=!moving() && !canTalk && byBox() && boxDepth>.1 &&
+      Math.abs(boxSide)<.76*boxDepth && camera.pitch<.54;
+    el('wishButton').classList.toggle('nearby',canWish);
+    labelSign(el('talk'),canTalk,shopSign);
+    labelSign(el('wishButton'),canWish,{x:1.18,y:1.94,z:-6.549,hw:.563,hh:.241});
+    const atTree=placeNames(canvas,camera,!intro && !moving() && !canTalk && !canWish,
+      fieldOfView,viewBasis);
+    const markers=[];
+    const fov=fieldOfView(canvas.clientWidth,canvas.clientHeight)[0];
+    function point(id,depth,lateral,limit) {
+      const marker=el(id);
+      marker.hidden=intro || atTree || canTalk || canWish || !el('inspect').hidden ||
+        moving() || Math.abs(camera.pitch)>.54 || depth<2.3 || depth>limit || Math.abs(lateral)>depth*fov*1.22;
+      if(!marker.hidden) {
+        const x=clamp((.5+.5*lateral/(depth*fov))*canvas.clientWidth,54,canvas.clientWidth-54);
+        markers.push({marker,x});
+      }
+    }
+    point('hallMarker',boxDepth,boxSide,17);
+    point('slipsMarker',depth,lateral,15);
+    // Separate the two labels if the sight lines meet on a phone.
+    if(markers.length===2 && Math.abs(markers[0].x-markers[1].x)<100) {
+      markers.sort((a,b)=>a.x-b.x);
+      markers[0].x=clamp((markers[0].x+markers[1].x)*.5-50,54,canvas.clientWidth-154);
+      markers[1].x=markers[0].x+100;
+    }
+    for(const {marker,x} of markers) marker.style.left=Math.round(x)+'px';
+    const routeName=stations[goal]?.name;
+    label('advance',moving()?'立ち止まる':canWish?'参拝する':'参拝へ');
+    el('toSlips').hidden=moving();
+    label('toSlips',canTalk?'アダムと話す':'おみくじへ');
+    if(!el('visit').inert) label('guide',moving()?(routeName||'選んだ場所')+'へ移動中':
+      canWish?'「参拝する」を一度押すと一礼します':canTalk?'おみくじは何度でも引けます':
+      atTree?'名前か姿を押して話す':
+      intro?'左の輪で歩く　・　ドラッグで見回す':'行き先を選ぶと自動で歩きます');
+  }
+
+  // Fit all four people in the horizontal field even on a narrow phone.
+  function fitGrove() {
+    const [u]=fieldOfView(canvas.clientWidth,canvas.clientHeight);
+    stations.grove.z=Math.max(.86,1.74/u-2.2);
+  }
+  function go(id,point=stations[id]) {
+    if(id==='grove') fitGrove();
+    manual();
+    note('');
+    const {x,z}=camera;
+    if(id==='gate') {
+      // Approach from the south even after walking around the gate.
+      route=nav.route(x,z,0,10.12).concat([[0,9.1],[0,point.z]]);
+    } else route=nav.route(x,z,point.x,point.z);
+    goal=id;
+    if(reduced.matches && id) {
+      // A single jump needs only a settled image. Resizing the canvas twice
+      // here briefly exposed an empty back buffer in WebKit.
+      Object.assign(camera,point);
+      arrive(); landing=null; lastBusy=0;
+    } else if(!route.length) arrive();
+    hud();
+  }
+  function arrive() {
+    const id=goal;
+    goal=null; route=[];
+    landing=stations[id];
+    if(id==='eden') shown='eden';
+    if(id==='cats') watchingCats=true;
+    if(id==='grove') shown='grove';
+    if(id==='back') note('台座の裏には、EDEN の文字。',4);
+    dirty=true;
+  }
+
+  function advance(id) {
+    if(moving()) { cancelRoute(); hud(); return; }
+    const target=el(id==='hall'?'wishButton':'talk');
+    if(target.classList.contains('nearby')) target.click();
+    else go(id);
+  }
+  function bow() {
+    resetInput(); cancelRoute();
+    sound.hush(); calling=-1;
+    gestureStart=time;
+    dirty=true; wake();
+  }
+
+  function walk(dt) {
+    const oldZ=camera.z, oldX=camera.x;
+    let yaw=camera.yaw,pitch=camera.pitch;
+    const turn=(to,rate)=>Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw))*Math.min(1,rate*dt);
+    if (moving()) {
+      const [tx,tz]=route[0], dx=tx-camera.x,dz=tz-camera.z;
+      const len=Math.hypot(dx,dz), amount=Math.min(1,dt*3.65/Math.max(.001,len));
+      [camera.x,camera.z]=nav.move(camera.x,camera.z,dx*amount,dz*amount);
+      if(len>.05) {
+        const face=Math.atan2(dx,-dz);
+        const final=stations[goal];
+        if(final && route.length===1 && len<1.45) yaw+=turn(final.yaw,6);
+        else yaw+=turn(face,5.2);
+      }
+      pitch+=((stations[goal]?.pitch ?? .005)-pitch)*Math.min(1,dt*3);
+      if(Math.hypot(tx-camera.x,tz-camera.z)<.002) {
+        route.shift();
+        if(!route.length) arrive();
+      } else if(dt>0 && Math.hypot(oldX-camera.x,oldZ-camera.z)<.00001) {
+        cancelRoute(); note('行き先をもう一度選んでください。');
+      }
+    } else if (landing) {
+      const rate=reduced.matches?10000:7;
+      yaw+=turn(landing.yaw,rate);
+      pitch+=(landing.pitch-pitch)*Math.min(1,dt*rate);
+      if(Math.abs(turn(landing.yaw,10000))<.001 && Math.abs(pitch-landing.pitch)<.001) {
+        yaw=landing.yaw; pitch=landing.pitch; landing=null;
+      }
+    } else {
+      const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
+      yaw+=axis('ArrowRight','ArrowLeft')*1.87*dt;
+      pitch=clamp(pitch+axis('ArrowUp','ArrowDown')*1.28*dt,-1.09,1.09);
+      const u=axis('KeyD','KeyA')+joyX, v=axis('KeyW','KeyS')-joyZ;
+      if (u||v) {
+        const speed=3.54*dt/Math.max(1,Math.hypot(u,v));
+        [camera.x,camera.z]=nav.move(camera.x,camera.z,
+          speed*(Math.cos(yaw)*u+Math.sin(yaw)*v),
+          speed*(Math.sin(yaw)*u-Math.cos(yaw)*v));
+      }
+    }
+    camera.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw)); camera.pitch=pitch;
+    const walked=Math.hypot(camera.x-oldX,camera.z-oldZ);
+    if(walked>.0001) {
+      gait+=walked*3.24;
+      const area=distance(stations.eden)<1.13?'eden':distance(stations.grove)<1.28?'grove':
+        Math.cos(camera.yaw)<-.35 && Math.hypot(camera.x-4.7,camera.z-.42)<.92?'back':'';
+      if(!goal && area!==shown && area) {
+        if(area==='eden') note('');
+        if(area==='back') note('台座の裏には、EDEN の文字。',4);
+      }
+      shown=area;
+    }
+    moved=walked>.0001;
+    // Kneel only at the dedicated viewpoint. Free movement restores eye level.
+    const targetY=watchingCats ? .85 : 1.63;
+    camera.y+=(targetY-camera.y)*(reduced.matches?1:Math.min(1,dt*8));
+    if(Math.abs(camera.y-targetY)<.002) camera.y=targetY;
+    if(moved && !reduced.matches) camera.y=1.63+.026*Math.sin(gait);
+  }
+
+  function draw(still=false) {
+    const t=time-gestureStart;
+    const bow=!reduced.matches && t<.82 ? .31*Math.sin(t*Math.PI/.82)**2 : 0;
+    catDistance=renderer.draw({...camera,pitch:camera.pitch-bow},reduced.matches?0:time,0,still,reduced.matches,main.classList.contains('apples')) ?? 0;
+  }
+  function resize() {
+    if(!ready || !enabled || !active) return;
+    const place=stations.grove;
+    if(!moving() && distance(place)<.01 && Math.abs(camera.yaw-place.yaw)<.01) {
+      fitGrove(); camera.z=place.z;
+    }
+    pendingSize=true;
+    dirty=true;
+  }
+  function tick(now) {
+    if(!active || !ready || document.hidden || paused()) { raf=0; return; }
+    raf=requestAnimationFrame(tick);
+    const elapsed=last?now-last:16;
+    const busy=!!(moving()||keys.size||joyX||joyZ||landing||look||(!reduced.matches && time-gestureStart<.9));
+    if(busy) lastBusy=now;
+    const action=busy || (lastBusy>0 && now-lastBusy<340);
+    // Movement resolution is independent of the settled snow pass. At 60 Hz
+    // allow two refreshes per update, tolerating small timestamp variations.
+    const idleInterval=reduced.matches || !renderer.canCache ? 100 : 32;
+    if(!dirty && !action && !present && elapsed<idleInterval) return;
+    if(preview!==action) {
+      preview=action;
+      // Only the moving buffer is adaptive. Resuming after a menu, an idle
+      // pause or a long background tab must not be counted as a dropped frame.
+      lowFrames=fastFrames=0;
+      lastResize=now;
+      resize();
+    }
+    // Canvas dimensions clear the back buffer. Always paint a fresh frame
+    // in the same animation callback, including on adaptive resolution changes.
+    if(pendingSize) {
+      renderer.resize(preview ? walkScales[tier] : 1);
+      pendingSize=false;
+    }
+    last=now;
+    const dt=Math.min(.17,elapsed/1000);
+    time+=elapsed/1000;
+    if(!el('notice').hidden && time>=messageEnd) note('');
+    walk(dt);
+    // Some WebKit compositors present the previous WebGL frame if drawing
+    // stops immediately. Flush the final pose on two further animation frames.
+    if(dirty || busy || moved) hud();
+    if(dirty || busy || moved || !reduced.matches) {
+      draw(!preview && !reduced.matches);
+      present=reduced.matches ? 2 : 0;
+    } else if(present>0) {
+      draw();
+      present--;
+    }
+    dirty=false;
+    // Step down after sustained stutter, and recover detail while walking
+    // when the device has headroom. The two thresholds prevent oscillation.
+    if(preview && busy && now-lastResize>360 && elapsed<600) {
+      lowFrames=elapsed>(tier===1 ? 64 : 43) ? lowFrames+1 : Math.max(0,lowFrames-1);
+      fastFrames=elapsed<(tier===0 ? 33 : 24) ? fastFrames+1 : 0;
+      if((lowFrames>=3 && tier>0) || (fastFrames>=30 && tier<walkScales.length-1)) {
+        tier+=lowFrames>=3 ? -1 : 1;
+        lowFrames=fastFrames=0;
+        lastResize=now;
+        resize();
+      }
+    }
+  }
+  function wake() {
+    dirty=true;
+    if(!raf && ready && active && !document.hidden && !paused()) {
+      last=0; raf=requestAnimationFrame(tick);
+    }
+  }
+  // A reduced-motion frame may be presented late after a dialog closes
+  // in WebKit. Repaint once after compositing settles, then remain static.
+  let settledFrame;
+  function reveal() {
+    wake();
+    clearTimeout(settledFrame);
+    if(reduced.matches) settledFrame=setTimeout(wake,300);
+  }
+  function fallback(reason) {
+    sound.hush();
+    enabled=false;
+    setView(false);
+    if(reason) {
+      el('modeNote').textContent=reason;
+      el('modeNote').hidden=false;
+    }
+    document.dispatchEvent(new Event('shrine-flat'));
+  }
+  function setView(show) {
+    active=enabled && show;
+    listen();
+    main.classList.toggle('walking',active);
+    canvas.hidden=el('tour').hidden=!active;
+    if(!active) {
+      map.close(); wish.close(); guestChat.close(); resetInput(); cancelRoute(); clearTimeout(settledFrame);
+      el('hallMarker').hidden=el('slipsMarker').hidden=true;
+      cancelAnimationFrame(raf); raf=0;
+    } else {
+      resize(); hud(); reveal();
+    }
+  }
+  function reset() {
+    if(!enabled) return;
+    if(map.open) map.close();
+    Object.assign(camera,stations.entry);
+    intro=true; watchingCats=false; cancelRoute(); resetInput(); note('');
+    gestureStart=-10; dirty=true;
+  }
+
+  function stickInput(e) {
+    const b=stick.getBoundingClientRect(),r=b.width*.32;
+    const u=(e.clientX-b.x-b.width/2)/r, v=(e.clientY-b.y-b.height/2)/r;
+    const norm=Math.max(1,Math.hypot(u,v));
+    joyX=u/norm; joyZ=v/norm;
+    stick.lastElementChild.style.transform='translate('+joyX*r+'px,'+joyZ*r+'px)';
+  }
+  stick.onpointerdown=e=>{
+    if(drag!==null || e.button!==0) return;
+    manual(); drag=e.pointerId; stick.setPointerCapture(drag); stickInput(e);
+  };
+  stick.onpointermove=e=>{ if(drag===e.pointerId) stickInput(e); };
+  stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
+    if(e.pointerId===drag) { drag=null; joyX=joyZ=0; stick.lastElementChild.style.transform=''; dirty=true; }
+  };
+  // Picking runs on pointerup. On iOS a later synthetic click can otherwise
+  // hit a control in the newly opened dialog at the same screen location.
+  canvas.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+  canvas.onpointerdown=e=>{
+    if(el('visit').inert || look || e.button!==0) return;
+    canvas.setPointerCapture(e.pointerId);
+    look={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:camera.yaw,pitch:camera.pitch,turn:false};
+  };
+  canvas.onpointermove=e=>{
+    if(e.pointerId!==look?.id) return;
+    const dx=e.clientX-look.x, dy=e.clientY-look.y;
+    if(!look.turn && Math.hypot(dx,dy)<6) return;
+    manual(); look.turn=true;
+    camera.yaw=look.yaw-dx*2.95/canvas.clientWidth;
+    camera.pitch=clamp(look.pitch+dy*2.13/canvas.clientHeight,-1.09,1.09);
+  };
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{ if(look?.id===e.pointerId) look=null; };
+  canvas.onpointerup=e=>{
+    if(e.pointerId!==look?.id) return;
+    const pointer=look; look=null;
+    if(pointer.turn || drag!==null) return;
+    const b=canvas.getBoundingClientRect(), f=fieldOfView(b.width,b.height);
+    const x=((e.clientX-b.x)/b.width*2-1)*f[0], y=(1-(e.clientY-b.y)/b.height*2)*f[1];
+    const m=viewBasis(camera);
+    const ray=i=>m[i]*x+m[i+1]*y+m[i+2];
+    if(el('talk').classList.contains('nearby') && touchesPriest(camera,ray(0),ray(3),ray(6))) {
+      return el('talk').click();
+    }
+    // Ray against the water plane and the bell/offerings at the front of the hall.
+    if(!moving()) {
+      const guest=pointToGuest(camera,ray(0),ray(3),ray(6));
+      if(guest) return guest.click();
+      const hit=(axis,value)=>(value-(axis===3?camera.y:camera.z))/ray(axis);
+      const X=t=>camera.x+t*ray(0), Y=t=>camera.y+t*ray(3), Z=t=>camera.z+t*ray(6);
+      const box=hit(6,-6.09), lid=hit(3,1.29), sign=hit(6,-6.549);
+      if(byBox() && ((box>0 && Math.abs(X(box))<.84 && Y(box)>=.32 && Y(box)<=1.31) ||
+          (lid>0 && Math.abs(X(lid))<.84 && Z(lid)>-6.92 && Z(lid)<-6.07) ||
+          (sign>0 && Math.abs(X(sign)-1.18)<.58 && Math.abs(Y(sign)-1.94)<.27))) {
+        el('wishButton').classList.add('nearby');
+        return el('wishButton').click();
+      }
+      const panel=hit(6,shopSign.z);
+      if(panel>0 && panel<13 && Math.abs(X(panel)-shopSign.x)<shopSign.hw && Math.abs(Y(panel)-shopSign.y)<shopSign.hh)
+        return el('talk').classList.contains('nearby') ? el('talk').click() : go('slips');
+    }
+    if(ray(3)<-.055) {
+      const d=Math.min(16,-camera.y/ray(3));
+      go(null,{x:camera.x+d*ray(0),z:camera.z+d*ray(6)});
+    } else note('足元の地面をタップすると、そこまで歩けます。',2);
+  };
+
+  window.addEventListener('keydown',e=>{
+    if(!active || el('visit').inert || paused() || e.metaKey || e.ctrlKey || e.altKey) return;
+    if(keyNames.includes(e.code)) {
+      e.preventDefault(); manual(); keys.add(e.code);
+    } else if(e.key==='Escape') { cancelRoute(); resetInput(); dirty=true; }
+  });
+  window.addEventListener('keyup',e=>keys.delete(e.code));
+  window.addEventListener('blur',resetInput);
+  window.addEventListener('resize',resize);
+  reduced.addEventListener('change',wake);
+  document.addEventListener('visibilitychange',()=>{resetInput();wake();});
+  el('inspect').onclick=()=>go('back');
+  for(const [id,place] of Object.entries(stations)) {
+    if(id==='back') continue;
+    const button=document.createElement('button');
+    button.textContent=place.name+(id==='grove'?'\n誰かいる？':id==='slips'?'\n神主アダム':id==='hall'?'\n参拝':''); button.dataset.place=id;
+    const coords={gate:[50,65],basin:[18,39],hall:[50,13],slips:[83,21],eden:[82,45],grove:[17,16],cats:[18,80],entry:[50,89]};
+    button.style.left=coords[id][0]+'%';
+    button.style.top=coords[id][1]+'%';
+    button.onclick=()=>{map.close(); go(id);};
+    el('plan').append(button);
+  }
+  el('mapButton').onclick=()=>{
+    resetInput(); cancelRoute();
+    for(const button of map.querySelectorAll('[data-place]')) button.classList.toggle('next',button.dataset.place===current());
+    const marker=el('here');
+    marker.style.left=(50+camera.x*4.75)+'%';
+    marker.style.top=clamp(35+camera.z*3.36,4,96)+'%';
+    marker.style.transform='translate(-50%,-50%) rotate('+camera.yaw+'rad)';
+    map.showModal();
+  };
+  map.onclose=reveal;
+  el('talk').addEventListener('click',resetInput);
+  priest.addEventListener('close',reveal);
+  el('guests').addEventListener('click',()=>{resetInput();cancelRoute();},true);
+  guestChat.addEventListener('close',reveal);
+  el('wishButton').addEventListener('click',()=>{resetInput();cancelRoute();});
+  el('hallMarker').onclick=()=>{resetInput();go('hall');};
+  el('slipsMarker').onclick=()=>{resetInput();go('slips');};
+  wish.addEventListener('close',reveal);
+  el('flat').onclick=()=>fallback('平面で参拝中です。再読み込みで3Dに戻ります。');
+  el('photo').onclick=()=>{
+    renderer.resize(1);
+    draw();
+    canvas.toBlob(blob=>{
+      if(!blob) { note('風景を保存できませんでした。'); return; }
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob); a.download='double-apple-shrine.png'; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    });
+    resize();
+    map.close();
+  };
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    ready=false;
+    fallback('3Dの描画が止まったため、平面で参拝できます。');
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+    if(!gl.isContextLost()) el('modeNote').textContent='再読み込みで3Dに戻れます。';
+  });
+  renderer=makeRenderer(canvas,gl,mesh,wake);
+  ready=true;
+  return {setView,reset,advance,bow,newDay(){map.close();note('');wake();},refresh:wake,get enabled(){return enabled;}};
+}

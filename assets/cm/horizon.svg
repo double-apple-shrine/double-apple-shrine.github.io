@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 760 620" preserveAspectRatio="none">
+<defs>
+  <radialGradient id="twilight" cx=".64" cy=".4" r=".75">
+    <stop stop-color="#6ad7ca"/><stop offset=".22" stop-color="#198ba2"/><stop offset=".48" stop-color="#124772"/><stop offset=".81" stop-color="#141b43"/><stop offset="1" stop-color="#10132f"/>
+  </radialGradient>
+  <linearGradient id="river" x2=".92" y2=".36">
+    <stop stop-color="#efe6b0" stop-opacity=".2"/><stop offset=".27" stop-color="#82f4e8" stop-opacity=".6"/><stop offset=".6" stop-color="#62eff9" stop-opacity=".1"/><stop offset="1" stop-color="#a9e1fa"/>
+  </linearGradient>
+  <linearGradient id="street" x1=".4" y1="0" x2=".6" y2="1">
+    <stop stop-color="#051832"/><stop offset="1" stop-color="#11102c"/>
+  </linearGradient>
+  <pattern id="windows" width="28" height="48" patternUnits="userSpaceOnUse">
+    <path fill="#9cddd9" d="M7 40V34H18V40Z M4 6V2H22V6Z"/><path fill="#ffe196" d="M15 17H21V23H15Z M5 17H10V23H5Z"/>
+  </pattern>
+  <path id="lines" d="M-20 498C133 397 153 492 321 404S538 172 697 225 Q587 203 492 355C352 557 163 421 -23 569Z"/>
+  <path id="town" d="M0 373H29V311H63V378H74V408H94V326H110V313H115V326H132V436H185V473H256V431H297V395H333V468H365V451H391V368H422V345H450V441H548V407H579V366H611V438H644V317H674V354H699V290H731V381H760V623H0Z"/>
+  <path id="blocks" d="M0 396H64V492H92V451H125V509H208V472H261V552H312V530H388V419H430V493H445V441H510V534H594V507H638V456H661V498H706V411H760V623H0Z"/>
+  <path id="star" d="M0 -21Q1.5 -1.5 15 0Q1.5 1.5 0 21Q-1.5 1.5 -15 0Q-1.5 -1.5 0 -21Z"/>
+  <g id="dust">
+    <circle cx="46" cy="60" r="3"/><circle cx="11" cy="111" r="1.5"/><circle cx="64" cy="19" r="1.6"/><circle cx="52" cy="216" r="2"/><circle cx="147" cy="281" r="1.8"/><circle cx="124" cy="105" r="2.3"/><circle cx="78" cy="172" r="1.7"/><circle cx="193" cy="88" r="2"/><circle cx="168" cy="33" r="2.5"/><circle cx="154" cy="158" r="1.8"/><circle cx="57" cy="337" r="2.9"/><circle cx="17" cy="253" r="1.2"/><circle cx="197" cy="155" r="2"/>
+    <use xlink:href="#star" x="162" y="68"/><use xlink:href="#star" transform="translate(89 303) scale(.62)"/><use xlink:href="#star" transform="translate(37 124) scale(.41)"/>
+  </g>
+</defs>
+<path fill="url(#twilight)" d="M0 0H760V620H0Z"/>
+<g opacity=".74" fill="#fff4cd"><use xlink:href="#dust"/><use xlink:href="#dust" transform="translate(220 17) scale(1.24 .88)"/><use xlink:href="#dust" transform="translate(764 27) scale(-1.33 1.23)"/></g>
+<g fill="none" stroke="#daeff0">
+  <circle cx="473" cy="276" r="222" opacity=".38"/><circle cx="473" cy="276" r="229" opacity=".32" stroke-dasharray="1 9" stroke-width="4"/>
+  <path d="M0 179L127 75 312 123 439 32 624 73 764 38" opacity=".28"/>
+</g>
+<path d="M485 77C653 79 723 292 588 406 647 281 648 162 485 77Z" fill="#fff4d7" opacity=".84"/>
+<use xlink:href="#lines" fill="url(#river)" opacity=".5" transform="translate(765 530) scale(-1 -.84)"/>
+<path d="M0 66Q118 183 238 168C113 205 15 79 -5 102Z" fill="url(#river)" opacity=".51"/>
+<use xlink:href="#town" fill="#0a244a" opacity=".76"/><use xlink:href="#town" fill="url(#windows)" opacity=".58"/>
+<use xlink:href="#blocks" fill="url(#street)"/>
+<path d="M1 416H59M100 482H122M445 467H509M664 519H704M709 425H760" stroke="#5eb7d4" stroke-width="4"/>
+<use xlink:href="#lines" fill="url(#river)" opacity=".75"/>
+<g stroke="url(#river)" fill="none">
+<path d="M-5 500C135 426 178 492 318 415S561 185 685 220" stroke-width="3"/>
+<path d="M-6 541C145 402 376 593 531 330S864 364 768 367" stroke-width="2"/>
+<path d="M-9 603Q74 518 294 537C571 532 638 278 772 367" stroke-width="18" opacity=".3"/>
+<path d="M770 533Q619 578 562 563T344 585" stroke-width="7" opacity=".85"/>
+</g>
+<g fill="#fff9da"><use xlink:href="#star" x="636" y="208"/><use xlink:href="#star" transform="translate(91 469) scale(.76)"/><use xlink:href="#star" transform="translate(329 416) scale(.81)"/></g>
+</svg>
