@@ -1,4 +1,3 @@
-import { shadeTimber } from './shadows.js';
 import { lacquerVertex, lacquerFragment } from "./lacquer.js";
 import { ornamentMap } from './joinery.js';
 import { grainMap, cedarMap, gardenMap } from './winter.js';
@@ -63,8 +62,8 @@ function spatialBatches(data,field) {
        ((mat===2 || mat===5) && data[i+1]>.04 && data[i+13]>.04 && data[i+25]>.04));
     const paving=!baked && (mat===2 || mat===5 || mat===7);
     const size=transparent?5.75:4.24;
-    const key=(transparent?10000:baked?20000:paving?30000:0)+Math.floor(data[i]/size)*100+Math.floor(data[i+2]/size);
-    if(!bins.has(key)) bins.set(key,{transparent,baked,paving,idx:[],lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]});
+    const key=(mat===9?40000:transparent?10000:baked?20000:paving?30000:0)+Math.floor(data[i]/size)*100+Math.floor(data[i+2]/size);
+    if(!bins.has(key)) bins.set(key,{actor:mat===9,transparent,baked,paving,idx:[],lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]});
     const {idx,lo,hi}=bins.get(key);
     idx.push(i);
     for(let j=i;j<i+36;j+=12) for(let k=0;k<3;k++){
@@ -77,8 +76,8 @@ function spatialBatches(data,field) {
   const vertices=new Float32Array(bytes),norms=new Int8Array(bytes),paint=new Uint8Array(bytes);
   const cells=[],cutouts=[],water=[];
   let cursor=0;
-  for(const {idx,lo,hi,transparent,baked,paving} of bins.values()) {
-    (transparent?cutouts:cells).push({first:cursor/12,count:idx.length*3,lo,hi,baked,paving});
+  for(const {idx,lo,hi,actor,transparent,baked,paving} of bins.values()) {
+    (transparent?cutouts:cells).push({first:cursor/12,count:idx.length*3,lo,hi,actor,baked,paving});
     for(const start of idx) {
       // Material 7 alone changes colour with time. Its depth stays fixed.
       if(data[start+9]===7) {
@@ -272,7 +271,6 @@ export function makeRenderer(canvas,gl,mesh,wake) {
     return vao;
   }
   const points=mesh.positions,field=lightField(mesh);
-  shadeTimber(points);
   const {vertices,indices,cells,cutouts,water}=spatialBatches(points,field);
   const solids=gl.createVertexArray();
   gl.bindVertexArray(solids);
@@ -299,7 +297,12 @@ export function makeRenderer(canvas,gl,mesh,wake) {
     const tex=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,tex);
     if(size) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
-    else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+    else if(i===3 || i===4) {
+      // Preserve partial pixel coverage through mip filtering on the five sprites.
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+      try { gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source); }
+      finally { gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); }
+    } else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     for(const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,edge,i?gl.CLAMP_TO_EDGE:gl.REPEAT);
@@ -329,34 +332,36 @@ export function makeRenderer(canvas,gl,mesh,wake) {
   texture(8,0,ornamentMap());
   texture(9,0,gardenMap());
   const portrait=document.getElementById('portrait');
-  if(portrait?.naturalWidth) {
-    // Make the narrow gilt edge once. One texture lookup per pixel during a walk.
+  let fov, frames, stillPose, allowCache=true;
+  function uploadPortrait() {
+    if(!portrait?.complete || !portrait.naturalWidth || !gl.isVertexArray(solids)) return;
     // Reuse the conversation sprite. Drop the scratch buffer at once.
     const paper=document.createElement('canvas');
-    const edge=3;
     paper.width=640; paper.height=960;
     const brush=paper.getContext('2d');
     if(brush) {
       // Preserve the sprite's aspect. Frame the hat, apple and breast at the
       // existing cutout scale. The counter hides the lower part of the robe.
       const height=paper.height*1.24, width=height*portrait.naturalWidth/portrait.naturalHeight;
-      const paint=(x,y)=>brush.drawImage(portrait,x+(paper.width-width)/2,y+4,width,height);
-      for(const [x,y] of [[edge,0],[-edge,0],[0,edge],[0,-edge]]) paint(x,y);
-      brush.globalCompositeOperation='source-in';
-      brush.fillStyle='#ffda91'; brush.fillRect(0,0,paper.width,paper.height);
-      brush.globalCompositeOperation='source-over';
-      paint(0,0);
+      brush.imageSmoothingQuality='high';
+      brush.drawImage(portrait,(paper.width-width)/2,4,width,height);
     }
     texture(3,0,brush ? paper : portrait);
     paper.width=paper.height=1;
-  } else texture(3,1,new Uint8Array([0,0,0,0]));
+    stillPose=null;
+    wake?.();
+  }
+  if(portrait?.complete && portrait.naturalWidth) uploadPortrait();
+  else {
+    texture(3,1,new Uint8Array([0,0,0,0]));
+    portrait?.addEventListener('load',uploadPortrait,{once:true});
+  }
 
   const cats=portrait && shrineCats(gl,pipeline,buffer,texture);
-  let fov, frames, stillPose, allowCache=true;
   const guests=portrait && shrineVisitors(gl,pipeline,buffer,texture,()=>{
     stillPose=null;
     wake?.();
-  });
+  },()=>gl.isVertexArray(solids));
   function resize(scale=1) {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w || !h) return;
@@ -383,13 +388,13 @@ export function makeRenderer(canvas,gl,mesh,wake) {
       allowCache=!!frames;
       stillPose=null;
     }
-    const visitors=cats?.update(camera,time,reduce,basis,fov);
+    const visitors=cats?.update(camera,time,reduce,basis,fov,apples);
     const live=!!visitors?.live;
     if(still && frames && !frames.prepare(live)) {
       frames.dispose();frames=null;allowCache=false;stillPose=null;
     }
     const cache=still && frames;
-    const pose=cache && [camera.x,camera.y,camera.z,camera.yaw,camera.pitch,ring,live].join('/');
+    const pose=cache && [camera.x,camera.y,camera.z,camera.yaw,camera.pitch,ring,live,apples].join('/');
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
     if(!cache || pose!==stillPose) {
@@ -415,15 +420,22 @@ export function makeRenderer(canvas,gl,mesh,wake) {
       if(!previewLighting)pavement(camera,basis,fov,time,ring);
       for(const cell of queue) if(cell.paving) gl.drawElements(gl.TRIANGLES,cell.count,gl.UNSIGNED_INT,cell.first*4);
       decals(camera,basis,fov,time,ring);
-      for(const group of cutouts) if(within(group,visible)) gl.drawElements(gl.TRIANGLES,group.count,gl.UNSIGNED_INT,group.first*4);
-      guests?.(camera,basis,fov);
-      if(cache && !live) cats?.draw(camera,basis,fov,time,visitors);
+      for(const group of cutouts) if(!group.actor && within(group,visible)) gl.drawElements(gl.TRIANGLES,group.count,gl.UNSIGNED_INT,group.first*4);
       // Draw the expensive procedural sky only through gaps in the scene.
       gl.depthMask(false);
       gl.depthFunc(gl.LEQUAL);
       sky(camera,basis,fov,time,ring);
       gl.drawArrays(gl.TRIANGLES,0,3);
       gl.depthFunc(gl.LESS);
+      // The sky and scenery must already be behind each fractional edge.
+      gl.depthMask(true);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      decals(camera,basis,fov,time,ring);
+      for(const group of cutouts) if(group.actor) gl.drawElements(gl.TRIANGLES,group.count,gl.UNSIGNED_INT,group.first*4);
+      guests?.(camera,basis,fov);
+      gl.disable(gl.BLEND);
+      if(cache && !live) cats?.draw(camera,basis,fov,time,visitors);
       stillPose=pose;
       restingBodies=false;
     }

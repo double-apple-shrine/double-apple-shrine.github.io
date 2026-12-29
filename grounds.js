@@ -1,3 +1,4 @@
+import { shadeTimber } from './shadows.js';
 import { foliage, winterPlum } from './winter.js';
 import { inlay, appleOffering, festivalLine } from './joinery.js';
 import { sacredRope, paperLamp, stoneLantern } from './festival.js';
@@ -8,14 +9,13 @@ import { viewingRail, visitors } from './visitors.js';
 
 export const groundsBounds = [-9.5,-10,9.5,18.6];
 export const stations = {
-  gate:  { name:'鳥居', x:0, z:7.2, yaw:0, pitch:.055 },
-  basin: { name:'手水舎', x:-4, z:6.09, yaw:0, pitch:-.14 },
+  gate:  { name:'鳥居', x:0, z:7.2, yaw:.155, pitch:-.13 },
+  basin: { name:'手水舎', x:-4.76, z:8, yaw:0, pitch:-.113 },
   hall:  { name:'拝殿', x:0, z:-1.25, yaw:0, pitch:.122 },
   slips: { name:'おみくじ処', x:4.65, z:.96, yaw:0, pitch:-.02 },
-  eden:  { name:'林檎の碑', x:4.7, z:6.12, yaw:0, pitch:-.06 },
+  eden:  { name:'林檎の碑', x:5.45, z:8.25, yaw:-.031, pitch:-.10 },
   back:  { name:'碑の裏', x:4.7, z:-1.43, yaw:Math.PI, pitch:-.21 },
-  grove: { name:'願いの林檎', x:-6.03, z:2.45, yaw:0, pitch:-.124 },
-  cats:  { name:'りんご猫', x:0, z:14.02, yaw:0, pitch:-.25 },
+  grove: { name:'願いの林檎', x:-5.63, z:-.55, yaw:0, pitch:-.236 },
   entry: { name:'入口', x:0, z:17.62, yaw:0, pitch:.13 },
 };
 
@@ -611,14 +611,72 @@ export function buildGrounds(g) {
   winterBorder();
   rail();
   for(const {x,z} of visitors) {
-    shadow(x,z,.393,.178,.77);
-    shadow(x,z,.25,.105,.76);
-    block(x,z,.52,.48);
+    // Soft pool on the snow and two tighter contacts under the shoes.
+    shadow(x,z,.49,.25,.55);
+    for(const side of [-1,1]) shadow(x+side*.10,z,.175,.136,.83);
+    block(x,z,.70,.70);
   }
   block(0,-9.38,10.96,7.99);
   shadow(0,-8.11,7.5,4.8,.97);
   buildHall(g);
   block(4.7,2.6,2.45,2.45);
   buildMonument(g);
+  // The baked shadows address the original mesh in triangle order. Append
+  // new fittings only after shading, still in the same spatial batches.
+  shadeTimber(g.positions);
+  for(const edge of [-1,1]) {
+    const x=edge*1.39,z=11.48;
+    // Two folded paper streamers under the tray, clear of the name plaque.
+    for(const side of [-1,1]) {
+      const fold=(u,v,t)=>[x+side*(.367+u),.85-v,z+.429+t];
+      for(let i=0;i<3;i++){
+        const u=i*.029,v=i*.087,t=i*.024;
+        g.quad(fold(u-.047,v,t),fold(u+.053,v,t),fold(u+.121,v+.103,t+.026),
+          fold(u+.012,v+.125,t+.026),i===1?'#dbdde8':'#fff4d8',14);
+      }
+      g.quad(fold(-.072,.009,.004),fold(.012,-.073,.004),fold(.096,.009,.004),
+        fold(.012,.092,.004),'#b72818',1);
+      g.quad(fold(-.036,.009,.01),fold(.012,-.041,.01),fold(.06,.009,.01),
+        fold(.012,.059,.01),gold,3);
+    }
+  }
+  // Snow on the exposed shoulders of the nuki.
+  for(const side of [-1,1]) {
+    box(side*1.086,3.752,8.9,1.52,.038,.251,snow,5);
+    box(side*2.495,3.748,8.9,.451,.03,.253,snow,5);
+  }
+  // A short trail in the snow between the east paving and the kitten's box.
+  // Keep the pads 2 mm above the snow, in the existing static snow batch.
+  for (const [x,z,yaw] of [[5.48,-2.02,.54],[5.22,-2.28,.28],[4.90,-2.23,.06],
+      [4.61,-2.35,-.18],[4.27,-2.18,.03],[4.01,-2.34,.68],[3.81,-2.35,1.27]]) {
+    const c=Math.cos(yaw), s=Math.sin(yaw);
+    const at=(u,v)=>[x-u*c+v*s,-.025,z-u*s-v*c];
+    function pad(u,v,width,height) {
+      const ring=Array.from({length:8},(_,i)=>{
+        const angle=i*Math.PI/4;
+        return at(u+height*Math.cos(angle),v+width*Math.sin(angle));
+      });
+      for(let i=1;i<7;i++) tri(ring[0],ring[i],ring[i+1],'#778abd',5);
+    }
+    pad(-.031,0,.054,.042);
+    for(const side of [-1,1]) {
+      pad(.048,side*.023,.017,.026);
+      pad(.012,side*.063,.016,.022);
+    }
+  }
+  // Two low boughs over the rail. From the grove stop, the fruit peeks
+  // past Minto's hair. Keep the boughs on the tree side of the railing.
+  for(const side of [-1,1]) {
+    const x=-5.648+side*.212,y=1.559+side*.027,z=-3.22,r=.136;
+    const fork=[x+side*.17,2.305,z-.634];
+    const bend=[x+side*.204,2.196,z-.358];
+    const tip=[x+side*.122,2.041,z-.127];
+    const stem=[x+side*r*.21,y+r*1.35,z];
+    beam([-5.45,2.115,-4.25],fork,.033,'#643127',15,6);
+    beam(fork,bend,.026,'#593123',15,5);
+    beam(bend,tip,.019,'#543022',1,5);
+    beam(tip,stem,.012,'#603322',1,5);
+    apple(x,y,z,r,side<0,side);
+  }
   return blocks;
 }

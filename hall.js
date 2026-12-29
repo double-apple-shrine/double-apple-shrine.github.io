@@ -402,11 +402,17 @@ export function buildHall(g) {
   const bellZ = -6.357;
   g.cyl(0,3.185,bellZ,.047,.047,.598,bronze,3,8);
   g.cyl(0,3.061,bellZ,.093,.066,.119,gold,3);
-  g.ell(0,2.78,bellZ,.279,.275,.279,gold,3,16,10);
+  g.ell(0,2.78,bellZ,.279,.275,.279,'#d19a42',3,16,10);
   g.cyl(0,2.795,bellZ,.289,.289,.081,bronze,3,16);
   g.cyl(0,2.801,bellZ,.303,.303,.04,gilt,3,16);
-  g.ell(0,2.625,bellZ+.214,.047,.056,.03,ink,3,8,5);
-  g.beam([0,2.625,bellZ+.218],[0,2.507,bellZ],.014,ink,0,6);
+  g.ell(0,2.662,bellZ+.251,.042,.043,.012,ink,0,8,5);
+  // Bend the slit along the bell. Keep the 24 faces of the old straight rod
+  // so the baked corner colours of the cord and offering box still align.
+  const lip=(dx,a)=>[dx,2.78-.278*Math.sin(a),bellZ+.282*Math.cos(a)];
+  for(let i=0;i<12;i++){
+    const a=.445+i*.093,b=a+.093;
+    g.quad(lip(-.011,a),lip(.011,a),lip(.011,b),lip(-.011,b),ink);
+  }
   // 紅白の縄は表面ごとひねり、斜めから見ても縞が続く。
   for (let j=0; j<10; j++) {
     surface((u,v)=>{
@@ -418,7 +424,7 @@ export function buildHall(g) {
   g.box(0,1.614,bellZ,.19,.124,.185,cedar,1);
   diamond(0,1.616,bellZ+.096,.059,.043,gilt);
   g.cyl(0,1.462,bellZ,.091,.066,.196,'#e7a33b',1,10);
-  g.light(0,2.45,-5.69,3.07,.99);
+  g.light(0,2.07,-5.69,3.07,.67);
 
   // 賽銭箱と、左右の三方に供えた緑と赤のりんご
   g.box(0,.656,-6.436,1.332,.598,.519,wood,1);
@@ -462,7 +468,7 @@ export function buildHall(g) {
       inlay(g,[s*left,.773,-6.098],[s*(left+.294),.773,-6.098],[s*(left+.294),.873,-6.098],[s*left,.873,-6.098],2,0,.718);
     }
   }
-  g.sign('奉 納',0,1.043,-6.119,.487,.238,'#ffe29c');
+  g.sign('奉 納',0,1.043,-6.119,.586,.259,'#fff2c4');
 
   // 右の三方を挟む二本の柱に、小さな雪よけの付いた立札を掛ける。
   // 柱は縁側に立て、中央の鈴緒と賽銭箱の前は空ける。

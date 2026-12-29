@@ -114,15 +114,15 @@ export function makeMesh(initial=3*1024*1024) {
       const row = [];
       for (let j=0;j<=segments;j++) {
         const t = j*TAU/segments;
-        const flute=fruit?.023*Math.cos(5*t):0;
-        const rr = fruit ? r*(1+.176*h+flute) : r;
+        const flute=fruit ? .038*Math.cos(5*t) : 0;
+        const rr = fruit ? r*(1+.219*h+flute) : r;
         const k = Math.cos(t)*rr, l = Math.sin(t)*rr;
         const level = fruit ? h-.297*Math.pow(h,9) : h;
         const p = [x+rx*k,y+level*ry,z+rz*l];
         // Differentiate the apple profile through the dimples so the
         // highlight bends around the stalk instead of running over it.
         const sy=fruit?r*(1-2.673*h**8):r;
-        const sx=fruit?h*(1+.176*h+flute)-.176*r*r:h;
+        const sx=fruit?h*(1+.219*h+flute)-.219*r*r:h;
         const n = unit([sy*Math.cos(t)/rx,sx/ry,sy*Math.sin(t)/rz]);
         row.push([p,n]);
         if (i && j) {
@@ -156,8 +156,8 @@ export function makeMesh(initial=3*1024*1024) {
           const u=j/6,v=(j+1)/6;
           for(const f of [-1,1]) {
             const a=shape(u),b=shape(v),c=shape(v,f),d=shape(u,f);
-            if(j)tri(a,b,d,f<0?'#448d34':'#81bb38');
-            if(j<5)tri(b,c,d,f<0?'#4fa440':'#92be45');
+            if(j)tri(a,b,d,f<0?'#478d32':'#b1d83a',14);
+            if(j<5)tri(b,c,d,f<0?'#519939':'#a0ce47',14);
             if(j>0&&j<5)beam(shape(u),shape((j+.92)/6,f*.91),.003,'#addc5d',0,3);
           }
           beam(shape(u),shape(v),.006,'#c5ea72',0,4);

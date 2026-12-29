@@ -7,9 +7,26 @@
   <title>双亜布留神社（ダブルアップル神社） シーシャおみくじ付き｜水煙前線 -EN:CODE-</title>
   <meta name="description" content="水煙前線の双亜布留神社（ダブルアップル神社）でオンライン初詣。拝殿で参拝、神主アダムのもとでおみくじを。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="shrine.css">
-  <link rel="stylesheet" href="walk.css">
-  <script type="module" src="shrine.js"></script>
+  <link rel="stylesheet" href="shrine.css?v=597e14ac9108">
+  <link rel="stylesheet" href="walk.css?v=39d031817032">
+  <script type="importmap">
+  {
+    "imports": {
+      "./card.js": "./card.js?v=92f4ff1f906b",
+      "./cats.js": "./cats.js?v=3d0e0c549bce",
+      "./fortunes.js": "./fortunes.js?v=7fc9965b1d21",
+      "./grounds.js": "./grounds.js?v=04530ce925ab",
+      "./hall.js": "./hall.js?v=34a8aa5594a4",
+      "./mesh.js": "./mesh.js?v=d35751758fba",
+      "./renderer.js": "./renderer.js?v=e544b5d83107",
+      "./ritual.js": "./ritual.js?v=f19386d85b6e",
+      "./shaders.js": "./shaders.js?v=5c8e06fdeac1",
+      "./visitors.js": "./visitors.js?v=5e55d1ebc83c",
+      "./walk.js": "./walk.js?v=7a89a7cddea5"
+    }
+  }
+  </script>
+  <script type="module" src="shrine.js?v=76f456c7e5fd"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -49,7 +66,7 @@
       </picture>
       <img id="art" data-paper="shrine.webp" alt="雪の夜、朱の鳥居の奥に灯る社殿。手前のりんごは左が緑、右が赤。">
     </div>
-    <canvas id="world" aria-label="双亜布留神社（ダブルアップル神社）の境内。横ドラッグを繰り返して360°見回し、地面をタップして移動できます。拝殿の賽銭箱で参拝ができます。境内図の「りんご猫」で猫を眺められます。" hidden></canvas>
+    <canvas id="world" aria-label="双亜布留神社（ダブルアップル神社）の境内。横ドラッグを繰り返して360°見回し、地面をタップして移動できます。拝殿の賽銭箱で参拝ができます。猫をタップするか、猫の近くでCキーを押すと話せます。" hidden></canvas>
     <section id="visit" aria-labelledby="title">
       <header>
         <p class="brand masthead">水煙前線
@@ -64,6 +81,7 @@
         <h1 id="title" aria-label="双亜布留神社（ダブルアップル神社） 初詣"><span class="name"><ruby>双亜布留<rt>ダブルアップル</rt></ruby>神社</span><span>初詣</span></h1>
       </header>
       <p id="modeNote" role="status" hidden></p>
+      <button type="button" id="retry3d" hidden>3Dを再試行</button>
       <div id="gesture" aria-hidden="true"><svg><use href="#bow"/></svg></div>
       <div id="stamps" aria-label="今日のスタンプ" role="group" aria-live="polite">
         <span id="wishStamp">参拝<b>未</b></span>
@@ -71,32 +89,31 @@
       </div>
       <div class="stations">
       <button id="wishButton" type="button" aria-haspopup="dialog"><span>賽銭箱</span>参拝する</button>
-      <button id="talk" type="button" aria-haspopup="dialog" aria-label="神主のアダムと話す">
-        <span>おみくじ</span>アダムと話す
+      <button id="talk" type="button" aria-haspopup="dialog" aria-label="神主と話す">
+        <span>おみくじ</span>神主と話す
       </button>
       </div>
-      <div id="guests" role="group" aria-label="願いの林檎に来ている人と話す">
-        <p>願いの林檎で話す</p>
+      <div id="guests" role="group" aria-label="境内に来ている人と話す">
+        <p>境内の人と話す</p>
       </div>
       <button id="hallMarker" class="point" type="button" aria-label="賽銭箱へ歩く" hidden>参拝</button>
       <button id="slipsMarker" class="point" type="button" aria-label="おみくじ処へ歩く" hidden>おみくじ</button>
       <button id="inspect" type="button" hidden>碑の裏を見てみる　›</button>
-      <button type="button" id="soundQuick" aria-describedby="musicNote" aria-pressed="false">音をオン</button>
-      <small id="musicNote">音楽はAI生成 <wbr>効果音は合成</small>
+      <button type="button" id="soundQuick" title="音楽と効果音の切り替え" aria-pressed="false">音をオン</button>
       <div id="tour" hidden>
         <div id="stick" aria-hidden="true">
           <svg viewBox="0 0 80 80"><path d="M35 12L40 7 45 12M35 68L40 73 45 68M12 35L7 40 12 45M68 35L73 40 68 45"/></svg>
           <span></span>
         </div>
-        <button id="mapButton" type="button" aria-haspopup="dialog">
-          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 8L11 4 21 8 30 4V24L21 28 11 24 2 28ZM11 4V24M21 8V28"/></svg>境内図<span>誰かいる？</span>
+        <button id="mapButton" title="境内図を開く" aria-label="境内図を開く" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 8L11 4 21 8 30 4V24L21 28 11 24 2 28ZM11 4V24M21 8V28"/></svg>
         </button>
         <p id="notice" role="status" hidden></p>
       </div>
       <div class="controls" hidden>
         <div class="shortcuts">
-          <button id="advance" class="primary" type="button">参拝へ</button>
-          <button id="toSlips" class="primary" type="button">おみくじへ</button>
+          <button id="advance" class="primary" type="button" hidden>参拝する</button>
+          <button id="toSlips" class="primary" type="button" aria-haspopup="dialog" hidden>神主と話す</button>
         </div>
         <p id="guide" aria-live="polite"></p>
       </div>
@@ -173,10 +190,14 @@
     <div id="appleRain" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <section id="result" aria-labelledby="today" hidden>
       <h2 id="today" class="brand" tabindex="-1">今日のおみくじ</h2>
+      <div class="result-nav">
+        <button id="back" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 4L3 10l6 6M3 10h14"/></svg>境内に戻る</button>
+      </div>
       <article>
         <div id="details" aria-live="polite"></div>
         <img id="card" alt="保存用のおみくじ画像" hidden>
       </article>
+      <div id="reading" aria-hidden="true"></div>
       <button id="tie" type="button" hidden>おみくじを結ぶ<span>凶を小吉に変える</span></button>
       <div class="actions">
         <a id="download" class="primary" hidden><svg aria-hidden="true"><use href="#save"/></svg>画像を保存</a>
@@ -186,7 +207,6 @@
       <div class="result-links">
         <button class="plain" id="manual" type="button" aria-haspopup="dialog">共有文を確認</button>
         <button class="plain" id="again" type="button" aria-haspopup="dialog">もう一度</button>
-        <button class="plain" id="back" type="button">境内に戻る</button>
       </div>
     </section>
     <details id="news" hidden>
@@ -207,14 +227,25 @@
       </svg>
       <i id="here" aria-hidden="true"></i>
     </div>
-    <p id="tips">左の輪で歩く。地面をタップしても移動できます。<br>キーボードは WASD で移動、矢印で見回す。<br>音楽はAI生成・効果音は合成</p>
+    <p id="tips">左の輪か地面タップで移動。猫をタップで会話。<br>キーボードは WASD で移動、矢印で見回す。C で猫と話す。</p>
     <div id="options">
       <button id="photo" type="button"><svg aria-hidden="true"><use href="#save"/></svg>風景を保存</button>
       <button id="sound" type="button" aria-label="境内の音楽と効果音、猫の鳴き声" aria-pressed="false">音 なし</button>
-      <button id="flat" type="button">平面で参拝</button>
     </div>
     <p id="soundHint" role="status"></p>
     <form method="dialog"><button class="plain">閉じる</button></form>
+  </dialog>
+  <dialog id="catChat" aria-labelledby="catName" aria-describedby="catLine">
+    <div class="catFace" aria-hidden="true">
+      <svg viewBox="0 0 56 56">
+        <path fill="#ffedc6" d="M8 22 9 6 22 15Q28 13 34 15L47 6 48 22Q53 32 47 40C39 51 17 51 9 40Q3 32 8 22"/>
+        <path fill="#c85437" d="M8 22 9 6 22 15 28 15Q23 27 7 26"/>
+        <path fill="#76945a" d="M34 15 47 6 48 22Q39 23 34 15"/>
+        <path stroke="#4a2332" d="M15 30q4-6 8 0m10 0q4-6 8 0M24 35q2 4 4 0 2 4 4 0M4 35l9-1m-8 6 8-3m39-2-9-1m8 6-8-3"/>
+      </svg>
+    </div>
+    <div><h2 id="catName">りんご猫</h2><p id="catLine"></p></div>
+    <form method="dialog"><button type="submit" autofocus>閉じる</button></form>
   </dialog>
   <dialog class="castChat" id="guestChat" aria-labelledby="guestName" aria-describedby="guestWords">
     <div class="guestScene" aria-hidden="true">
@@ -222,15 +253,14 @@
       <canvas id="guestArt" width="560" height="690"></canvas>
     </div>
     <div class="guestText">
-      <div class="guestPlace">願いの林檎</div>
+      <div class="guestPlace">境内</div>
       <h2 id="guestName"></h2>
-      <p id="guestShop"></p>
+      <!-- A cached visitor module may still write to this placeholder. -->
+      <span id="guestShop" hidden></span>
       <p id="guestWords" aria-live="polite" aria-atomic="true"></p>
-      <div id="guestChoices">
-        <button type="button"></button>
-        <button type="button"></button>
-      </div>
-      <form method="dialog"><button id="guestEnd" type="submit">話を終える</button></form>
+      <!-- Cached versions of visitors.js still read this element's children. -->
+      <div id="guestChoices" hidden></div>
+      <form method="dialog"><button id="guestEnd" type="submit">境内に戻る</button></form>
     </div>
     <button id="guestClose" type="button" aria-label="話を閉じる" autofocus>×</button>
   </dialog>
@@ -244,15 +274,7 @@
       <h2 id="priestTitle"><span>神主</span>アダム</h2>
       <p id="line" aria-live="polite"></p>
       <button id="drawAtAdam" type="button" class="primary">おみくじを引く</button>
-      <details id="chatMore">
-        <summary>アダムに聞く</summary>
-        <div id="topics">
-          <button type="button" data-topic="prayer">参拝の作法は？</button>
-          <button type="button" data-topic="flavor">どんな香り？</button>
-          <button type="button" data-topic="fortune">おみくじのこと</button>
-          <button type="button" data-topic="name">神社の読み方は？</button>
-        </div>
-      </details>
+      <button id="smallTalk" type="button" class="plain" aria-controls="line">雑談する</button>
       <form method="dialog" id="priestEnd"><button class="plain" type="button" id="lastTicket" hidden>前の結果を見る</button></form>
     </div>
     <button id="priestClose" form="priestEnd" type="submit" autofocus aria-label="話を終える">×</button>
