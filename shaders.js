@@ -23,11 +23,11 @@ out vec4 frag;
 void main() {
   vec3 d=normalize(ray);
   float y=max(0.,d.y);
-  vec3 sky=mix(vec3(.82,.337,.35),vec3(.125,.184,.406),smoothstep(.034,.361,y));
+  vec3 sky=mix(vec3(.93,.348,.213),vec3(.105,.17,.392),smoothstep(.078,.418,y));
   sky=mix(sky,vec3(.016,.021,.099),smoothstep(.224,.797,y));
   // The celestial sphere is fixed to the world, including the southern
   // seam. Both the tapered clouds and the moon use the existing grain map.
-  vec3 moon=normalize(vec3(.213,.63,-1.));
+  vec3 moon=normalize(vec3(.278,.546,-1.));
   float radius=length(d-moon);
   float a=atan(d.x,d.z);
   vec2 sweep=vec2(a*.63661977,y*2.86);
@@ -48,6 +48,9 @@ void main() {
     vec3 disk=mix(vec3(.991,.846,.623),vec3(1.,.981,.827),smoothstep(.26,.57,maria+.038));
     sky=mix(sky,disk,1.-smoothstep(.060,.063,radius));
   }
+  // Tint the wisps nearest the moon, tapering to the violet horizon.
+  float haze=smoothstep(.49,.82,.61*belt+.56*cloud);
+  sky+=vec3(.22,.097,.071)*haze*(1.-smoothstep(.1,.54,radius));
   if(y<.29){
     // Snow forms a bright lip on the far ridge. No time-varying samples.
     float h=.16+.063*sin(9.*a)+.027*sin(29.*a)+.012*sin(53.*a);
@@ -110,10 +113,10 @@ void main() {
     frag=vec4(mix(col,vec3(.13,.185,.32),.63*smoothstep(8.,31.,length(eye-point))),1.);
   } else if(kind==9) {
     vec4 texel=texture(priest,st,-.62);
-    if(texel.a<.42) discard;
-    vec3 paint=gl_FrontFacing ? (texel.rgb-.42)*vec3(1.085,1.074,1.068)+.416 : vec3(.15,.085,.16);
+    if(texel.a<.04) discard;
+    vec3 paint=gl_FrontFacing ? (texel.rgb-.42*texel.a)*vec3(1.085,1.074,1.068)+.416*texel.a : vec3(.15,.085,.16)*texel.a;
     paint*=1.-.24*smoothstep(.37,.53,st.y);
-    frag=vec4(paint,1.);
+    frag=vec4(paint,texel.a);
   } else {
     if(!gl_FrontFacing) discard;
     vec2 footprint=fwidth(st)*1024.;
@@ -181,18 +184,19 @@ void main() {
   }
 #ifndef COURTYARD
   if(kind==6) {
-    float hl=max(dot(N,normalize(v+sun)),0.);
-    float hl2=max(dot(N,normalize(v+vec3(.62,.69,.46))),0.);
+    // Broad shoulder light, a small hard glint and reflected vermilion
+    // from the offering trays. The second light is the warm paper lantern.
+    float key=max(dot(N,normalize(v+vec3(-.69,.72,.18))),0.);
+    float fill=max(dot(N,normalize(v+vec3(.82,.53,.24))),0.);
     float up=dot(N,sun);
-    vec3 lacquer=mix(vec3(.44,.394,.536),vec3(1.2,1.119,.916),.5+.5*up);
-    float blush=smoothstep(-.4,.86,N.y)*.12;
-    col=base*(lacquer+.15*warm+.051*(grain-.46));
-    col+=vec3(blush,.032,.012)+vec3(.21,.18,.33)*rim;
-    col+=vec3(.95,.82,.73)*(.52*pow(hl,104.)+.26*pow(hl2,52.));
-    col+=vec3(.155,.081,.023)*pow(hl,8.);
-    col+=vec3(.126,.08,.034)*smoothstep(.764,.935,pattern.b);
-    col*=.89+.14*N.y;
-    col+=vec3(.18,.06,.022)*warm*max(0.,-N.y);
+    vec3 skin=mix(vec3(.31,.36,.48),vec3(1.23,1.14,.87),smoothstep(-.72,.86,up));
+    float blush=smoothstep(-.28,.74,N.y);
+    col=base*(skin+.11*warm+.084*(grain-.46));
+    col+=vec3(.125,.032,.018)*blush+vec3(.34,.285,.45)*rim;
+    col+=vec3(1.,.84,.56)*(.41*pow(key,32.)+.23*pow(fill,42.));
+    col+=vec3(.92,.91,.83)*smoothstep(.987,.999,key);
+    col+=vec3(.25,.106,.045)*smoothstep(.755,.905,pattern.b);
+    col+=vec3(.23,.112,.042)*warm*smoothstep(.24,.8,-N.y);
   }
   if(kind==16) {
     float bulb=clamp(dot(N,v),0.,1.);
@@ -209,10 +213,10 @@ void main() {
   if(kind==12) {
     float fold=cos(25.133*st.x);
     float mark=crest((st-vec2(.5,.485))*vec2(3.12,3.13));
-    float band=step(.936,st.y)*step(st.y,.962);
+    float band=step(.927,st.y)*step(st.y,.948)+step(.967,st.y);
     col=mix(base,vec3(1.,.854,.59),max(mark,band));
-    col*=vec3(.79,.78,.88)*(.81+.24*warm+.096*fold+.05*grain);
-    col*=1.-.28*smoothstep(.74,1.,1.-st.y);
+    col*=vec3(.81,.89,1.)*(.78+.28*warm+.165*fold+.06*grain);
+    col*=.72+.28*smoothstep(.0,.38,st.y);
   }
   if(kind==13) {
     float rib=st.y*17.;

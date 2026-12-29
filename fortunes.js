@@ -21,7 +21,7 @@ export const fortunes = [
   {
     id: 2, rank: '大吉', weight: 50, title: '福も二倍',
     message: 'ダブルアップルを頼むと福が二つ。ひとつは隣の人におすそ分け。',
-    flavor: 'ダブルアップル', item: products.dz,
+    flavor: 'ダブルアップル', item: products.af,
   },
   {
     id: 3, rank: '吉', weight: 100, title: '鼻が利く日',

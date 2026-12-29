@@ -33,7 +33,7 @@
   justify-content: space-between;
   align-items: center;
 }
-#stick, #mapButton {
+#mapButton {
   border: 1px solid #ffe1a0de;
   border-radius: 50%;
   color: var(--gold);
@@ -50,15 +50,12 @@
   touch-action: none;
   cursor: move;
 }
-#stick svg { width: 100%; height: 100%; stroke-width: 1.3 }
+#stick svg { width: 100%; height: 100%; stroke-width: 1.5 }
 #stick span {
   position: absolute;
-  width: 43%;
-  height: 43%;
+  width: 40%;
+  height: 40%;
   border-radius: 50%;
-  border: 1px solid var(--gold);
-  background: radial-gradient(ellipse at 40% 19%,#fff3c4,#f4ba69 66%,#a45220);
-  box-shadow: inset 0 0 0 3px #ac5a273f,0 2px 8px #0205187a;
 }
 #mapButton {
   width: calc(var(--size) * .82);
@@ -253,14 +250,18 @@ main:not(.walking) #visit .stations #talk span::before {content:"おみくじ処
 :root {--seasonH:0px}
 html.festive {--seasonH:calc(31px + env(safe-area-inset-top))}
 #season {
-  position:fixed; z-index:6; inset:0 0 auto; pointer-events:none; color:#ffe6a2;
-  border-bottom:1px solid #d69c57; height:var(--seasonH); text-align:center; padding-top:env(safe-area-inset-top);
-  background:linear-gradient(90deg,#370f17,#741e1c 35%,#741e1c 65%,#370f17);
-  font:700 clamp(13px,4vw,16px)/30px var(--mincho); letter-spacing:.03em; font-variant-numeric:tabular-nums;
-  text-shadow:0 1px 3px #210a12; white-space:nowrap;
+  position:fixed; z-index:6; inset:0 0 auto; pointer-events:none;
+  height:var(--seasonH); padding-top:env(safe-area-inset-top);
+  background:linear-gradient(#081129d9,#08112988 75%,transparent);
+  font:700 clamp(13px,3.6vw,15px)/31px "Times New Roman","Liberation Serif",var(--mincho); letter-spacing:.06em;
+  font-variant-numeric:tabular-nums; color:#e7e2d3; text-shadow:0 1px 3px #081129;
+  text-align:center; white-space:nowrap;
 }
-#season::before,#season::after {content:"◆"; font-size:9px; line-height:1; vertical-align:2px; margin:0 clamp(5px,2.4vw,12px)}
-#season.lastTen {color:#fff4c8;font-size:clamp(14px,4.8vw,20px);background:linear-gradient(90deg,#681121,#c0341e,#681121)}
+#season::before {
+  content:""; display:inline-block; width:.92em; height:.92em; margin-right:.6em;
+  border-radius:50%; box-shadow:inset .27em -.12em #edcd8d; vertical-align:-.04em;
+}
+#season.lastTen {color:#f5d79f}
 .festive #visit {padding-top:calc(var(--seasonH) + 10px)}
 .festive .walking #stamps {top:calc(var(--seasonH) + 5px)}
 .festive .walking #visit .stations button, .festive #inspect {top:calc(var(--seasonH) + max(64px,10svh))}
@@ -484,9 +485,12 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
   #wish #deityTitle {margin:3px auto}
   #wish #wishClose {margin-left:39%}
   #wish #invitation {font-size:14px}
+}
+/* Use both columns on small landscape screens, too. */
+@media (max-height:530px) and (min-width:460px) and (orientation:landscape) {
   main[data-view=result] {width:min(100%,770px)}
   main #result:has(#card:not([hidden])) {
-    display:grid;grid-template-columns:minmax(155px,36%) minmax(265px,1fr);
+    display:grid;grid-template-columns:minmax(0,36%) minmax(265px,1fr);
     align-content:center;justify-items:center;gap:5px 12px;
     padding:calc(var(--seasonH) + 6px) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
     min-height:100svh;
@@ -499,6 +503,11 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
   main #result .actions > * {font-size:15px}
   main #result .result-links button {padding:0 7px}
   main #result #hint {margin:0}
+  main #result #stamps > span {font-size:12px;white-space:nowrap}
+  main #result .result-links button {padding-inline:4px;letter-spacing:0}
+  main #result .actions > * {min-width:0;font-size:14px}
+}
+@media (max-height:530px) and (min-width:540px) and (orientation:landscape) {
   #sharing[open] {width:min(90%,680px);padding:8px}
   #sharing textarea {height:clamp(106px,34svh,170px)}
   #sharing #instructions {font-size:12px}
@@ -516,8 +525,8 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
 .walking #visit .stations .on-board.tight::after,
 .walking #visit .stations .on-board.tight::before {display:none}
 
-/* Conversations at the apple tree. Keep the original flat shrine usable too. */
-#plan button[data-place=grove] {white-space:pre-line;line-height:1.35;color:#fff2c9;background:#15403b}
+/* Conversations around the shrine. Keep the original flat shrine usable too. */
+#plan button.meet {white-space:pre-line;line-height:1.35;color:#fff2c9;background:#15403b}
 #guests {display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:10px auto 0;width:94%}
 #guests p {width:100%;font:700 14px/1.4 var(--mincho);color:var(--gold);text-shadow:0 1px 4px #070d1e}
 .guestTag {
@@ -535,18 +544,21 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
 .walking #guests {display:contents}
 .walking #guests:not(.inSight),.walking #guests p,.walking #guests .out {display:none}
 .walking #guests button {position:absolute;min-width:0;padding:0 3px;transform:translateX(-50%);z-index:1}
-.walking #guests button::after {content:"";position:absolute;top:100%;border:7px solid transparent;border-top-color:var(--ink)}
-.walking #guests button:active {transform:translateX(-50%) scale(.96)}
-#musicNote {color:#ffebb8;text-shadow:0 1px 5px #081125;font-size:12px}
-.walking #musicNote {display:none}
-@media(max-height:530px) and (orientation:landscape) {
-  .walking #musicNote {display:block;position:absolute;right:max(4%,env(safe-area-inset-right));top:calc(var(--pad-top) + 46px);font-size:11px;background:#09152cdb;padding:1px 5px}
+.walking #guests button {
+  color:var(--ink);
+  background:linear-gradient(#20314a,#0a1429 90%);
+  box-shadow:0 3px 6px #010614aa,inset 0 0 0 3px #0e1728,inset 0 -5px 0 -1px var(--ink);
 }
+.walking #guests button::after {
+  content:"";position:absolute;top:100%;left:var(--tip,50%);transform:translateX(-50%);
+  border:7px solid transparent;border-top-color:var(--ink)
+}
+.walking #guests button:active {transform:translateX(-50%) scale(.96)}
 .castChat {width:min(94vw,744px);padding:0;max-height:calc(98svh - var(--seasonH));border:1px solid #f1c580;
   background:linear-gradient(122deg,#1a273f,#0b1429 83%);box-shadow:0 15px 60px #03061391,inset 0 0 0 4px #0d1828,inset 0 0 0 5px #b9955c55;
   overscroll-behavior:contain;text-align:left}
 .castChat[open] {display:grid;grid-template-columns:43% 1fr}
-.castChat::backdrop {background:#020a1e99;backdrop-filter:blur(3px)}
+.castChat::backdrop {background:#02091fcd}
 .guestScene {position:relative;overflow:hidden;isolation:isolate;display:grid;place-items:end center;
   background:radial-gradient(ellipse at 50% 50%,#af533b66,transparent 75%),linear-gradient(145deg,#512330,#311b2a 65%,#161828);
   border-right:1px solid #ebbd81}
@@ -557,52 +569,46 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
     radial-gradient(circle at 50% 100%,transparent 28%,var(--ink) 29% 31%,transparent 32% 46%,var(--ink) 47% 49%,transparent 50%) 18px 9px/36px 18px}
 .guestMoon {position:absolute;top:10%;width:83%;aspect-ratio:1;background:radial-gradient(circle at 60% 32%,#fff3c0,#ebbf75 67%,#db964f);
   border-radius:50%;outline:1px solid #f7d296;outline-offset:5px;box-shadow:0 0 52px #ffca6726}
-#guestArt {position:absolute;bottom:0;max-height:96%;width:101%;height:auto;object-fit:contain;object-position:center bottom;
-  filter:drop-shadow(0 10px 10px #0908166b)}
-#guestChat[data-person=minto] #guestArt {width:110%;max-height:93%;left:-4%}
+#guestArt {
+  position:absolute;top:4%;left:50%;transform:translateX(-50%);
+  height:122%;width:auto;max-width:none;object-fit:contain;object-position:center top;
+  filter:drop-shadow(0 10px 10px #0908166b)
+}
 .guestText {padding:32px 30px 10px;align-self:center;min-width:0}
 .guestPlace {font:700 13px/1.2 var(--mincho);letter-spacing:.22em;color:var(--gold);display:flex;align-items:center;gap:9px}
 .guestPlace::before {content:"";width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
 .guestPlace::after {content:"";height:1px;width:36%;background:linear-gradient(90deg,#e6b97a88,transparent)}
 #guestName,#priestTitle {display:inline-block;color:var(--ink);font:700 30px/1.3 var(--mincho);letter-spacing:.09em;margin:15px 10px 0 0}
-#guestShop {display:inline-block;color:var(--ink);font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.14em}
 #guestWords,#line {white-space:pre-line;min-height:5.4em;font:500 17px/1.8 "Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;margin:14px 0 10px;line-break:strict}
-#guestChoices {display:grid;gap:8px}
-#guestChoices button {
-  min-height:48px;background:linear-gradient(110deg,#1a2841,#122039);
-  border:1px solid #b5996a;color:#fff2da;padding:7px 14px;justify-content:flex-start;gap:12px;
-  border-radius:3px;font-size:16px
+#guestChat .guestText {padding-bottom:18px}
+#guestChat #guestWords {min-height:2lh;font-size:clamp(16px,1.7vw,17px);line-height:1.6}
+@media (max-width:459px) and (max-height:380px) {
+  #guestChat .guestScene {height:clamp(66px,calc(100svh - var(--seasonH) - 202px),132px)}
 }
-#guestChoices button::before {content:"";width:6px;height:6px;border:1px solid #caa16d;transform:rotate(45deg);margin-inline:3px}
-#guestChoices button[aria-pressed=true] {color:#121d2c;background:var(--ink);border-color:#fff0c8}
-#guestChoices button[aria-pressed=true]::before {background:#7b3026;border-color:#7b3026}
-#guestChat form {text-align:center;margin:3px 0 0}
-#guestEnd {color:#f9d79e;font-size:15px;letter-spacing:.1em;padding:0 20px}
+#guestEnd {
+  color:#ffe4ae;font-size:15px;letter-spacing:.1em;padding:0 20px;
+  border:1px solid #b5996a;border-radius:3px;background:#101c33;width:100%
+}
 :is(#guestClose,#priestClose) {position:absolute;right:7px;top:7px;color:var(--gold);font:400 26px/1 system-ui;width:44px;border-radius:50%;background:#0c162abf}
 :is(#guestClose,#priestClose):focus-visible {outline-offset:-4px}
-@media (min-width:520px) and (max-height:540px) {
+@media (min-width:460px) and (max-height:540px) {
   .guestText {padding:12px 18px 4px}
   .castChat[open] {grid-template-columns:37% 1fr}
+  /* The portrait canvas ends at the waist. Keep the lower crop offscreen. */
+  #guestArt {height:104%}
   #guestName,#priestTitle {font-size:23px;margin-top:6px}
   #guestWords,#line {font-size:15px;line-height:1.45;min-height:4.35em;margin:5px 0}
-  #guestChoices {gap:6px}
-  #guestChoices button {font-size:15px;min-height:44px}
-  #guestChat form {margin:0}
 }
-@media (max-width:519px), (max-width:600px) and (min-height:541px) {
+@media (max-width:459px), (max-width:600px) and (min-height:541px) {
   .castChat {width:min(93vw,402px)}
   .castChat[open] {display:block}
   .guestScene {height:clamp(132px,32svh,272px);border:0;border-bottom:1px solid #efc689}
   .guestMoon {width:auto;height:114%;top:12%}
-  #guestArt,#guestChat[data-person=minto] #guestArt {width:auto;height:114%;max-height:none;left:50%;top:3%;transform:translateX(-50%)}
-  #guestChat[data-person=minto] #guestArt {height:108%}
   .guestText {padding:12px 19px 3px;position:relative}
   .guestPlace {position:absolute;right:15px;top:24px;font-size:11px;letter-spacing:.06em}
   .guestPlace::after {display:none}
   #guestName,#priestTitle {font-size:25px;margin:0 7px 0 0}
-  #guestShop {font-size:10px;letter-spacing:.06em}
   #guestWords,#line {font-size:16px;min-height:4.9em;line-height:1.6;margin:10px 0}
-  #guestChoices button {min-height:45px}
 }
 @media(max-width:365px) {
   .guestPlace {display:none}
@@ -636,33 +642,26 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
 #line {text-wrap:balance}
 #priest .guestText {padding-bottom:12px}
 #drawAtAdam {width:100%;min-height:48px}
-#chatMore {margin-top:6px;text-align:center}
-#chatMore summary {font:700 16px/44px var(--mincho);color:var(--gold);cursor:pointer}
-#chatMore summary::marker {font-size:.8em}
-#topics {margin:0}
+#priest #smallTalk {width:100%;min-height:44px;color:var(--gold);font-size:16px}
+#priest #smallTalk:focus-visible {outline-offset:-4px}
 #priestEnd {text-align:center}
 #priest .plain {padding:0 10px;margin:0;font-size:14px}
 @media (min-width:601px) and (min-height:541px) {
   #priest .guestText {min-height:372px;padding-top:37px}
-  #priest:has(details[open]) #portrait {height:160%}
 }
-@media (max-width:519px), (max-width:600px) and (min-height:541px) {
+@media (max-width:459px), (max-width:600px) and (min-height:541px) {
   #portrait {height:201%}
   #priest .guestText {padding-bottom:6px}
-  #priest:has(details[open]) .guestScene {height:clamp(108px,26svh,244px)}
 }
 @media (max-height:650px) {
   #priest .guestText {padding-block:8px 5px}
-  #priest #line {min-height:0;margin-block:8px}
-  #chatMore {margin:0}
-  #priest:has(details[open]) #drawAtAdam {display:none}
+  #priest #line {min-height:3lh;margin-block:8px}
 }
-@media (min-width:520px) and (max-height:540px) {
+@media (min-width:460px) and (max-height:540px) {
   #portrait {height:189%}
-  #priest:has(details[open]) #portrait {height:166%}
-  #priest #line {min-height:4.35em}
+  #priest #line {min-height:3lh}
 }
-@media (min-width:520px) and (max-height:370px) {
+@media (min-width:460px) and (max-height:370px) {
   #priest .guestText {position:relative;padding:7px 14px}
   #priest .guestPlace {display:none}
   #priest #line {margin-block:11px 6px}
@@ -674,20 +673,344 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
 }
 
 #guestChat[data-person=hajime] .guestScene {background:linear-gradient(150deg,#1c345b,#283b68 50%,#111b37)}
-#guestChat .guestScene #guestArt {width:auto;max-width:100%;height:97%;max-height:97%;object-position:center bottom;left:50%;bottom:0;top:auto;transform:translateX(-50%)}
 .castChat .guestMoon {width:78%}
 main:not(.walking) #guests {max-width:416px;gap:5px}
-main:not(.walking) #guests p,#visit #musicNote {color:#ffefc4;background:#09142def;padding:3px 6px;width:max-content;margin-inline:auto}
+main:not(.walking) #guests p {color:#ffefc4;background:#09142def;padding:3px 6px;width:max-content;margin-inline:auto}
 main:not(.walking) #guests p {width:100%;max-width:100%}
 main:not(.walking) #guests button {min-width:0;flex:1 1 20%;padding-inline:4px;font-size:14px}
-@media (max-width:519px), (max-width:600px) and (min-height:541px) {
-  #guestChat .guestScene #guestArt {height:118%;max-height:none;width:auto;max-width:92%;top:3%;bottom:auto;object-position:center top}
+@media (max-width:459px), (max-width:600px) and (min-height:541px) {
   .castChat .guestMoon {width:auto;height:108%;top:10%}
 }
 @media (max-width:365px) {
   #guests .guestTag {gap:3px;font-size:14px}
   #guests .guestTag::before {display:none}
 }
-@media (max-height:530px) and (orientation:landscape) {
-  .walking #visit #musicNote {width:86px;line-height:1.38;padding:3px 5px;word-break:keep-all}
+
+/* Leave the home indicator and the browser's edge gestures outside the pad. */
+html:has(main.walking) { overscroll-behavior:contain }
+.walking #visit {
+  --pad-bottom:max(16px,env(safe-area-inset-bottom));
+  --stick-left:max(clamp(24px,7vw,38px),calc(env(safe-area-inset-left) + 16px));
+  --stick-size:clamp(96px,26vw,112px);
+  padding-bottom:var(--pad-bottom);
+}
+.walking #tour {
+  --size:var(--stick-size);
+  left:var(--stick-left);
+  right:max(26px,calc(env(safe-area-inset-right) + 16px));
+}
+.walking #mapButton {width:clamp(60px,17vw,74px);height:clamp(60px,17vw,74px)}
+/* Keep the scene visible. Light up the rim only while steering. */
+.walking #stick {
+  border-radius:50%;border:1px solid #fff0cead;
+  background:#15253f40;color:#fff5dcde;
+  box-shadow:0 1px 4px #08142c40,inset 0 0 0 1px #0e1a2e33;
+  -webkit-touch-callout:none
+}
+.walking #stick svg {filter:drop-shadow(0 1px 1px #101831aa)}
+.walking #stick span {
+  border:1px solid #fff9e9da;
+  background:linear-gradient(155deg,#fff8e4a8,#ffe1a866);
+  box-shadow:0 2px 5px #0d142f55,inset 0 1px 3px #ffffff52
+}
+.walking #stick:is(:active,:has(span[style*="translate"])) {
+  border-color:#fff3cd;color:#fff4d6;background:#10233d52
+}
+.walking #stick:is(:active,:has(span[style*="translate"])) span {
+  background:#ffe2a9d9;border-color:#fff8e9
+}
+.walking #stick > * {pointer-events:none}
+.walking #visit:has(#warning:not([hidden])) #tour,
+.walking #visit:has(#message:not(:empty)) #tour {margin-bottom:0}
+.walking #visit:has(#warning:not([hidden])) #message {display:none}
+.walking #visit .controls {margin-inline:auto}
+@media (orientation:portrait) {
+  .walking #tour {bottom:var(--tour-y)}
+  .walking #visit .controls {width:min(87%,510px)}
+}
+@media (orientation:portrait) and (max-height:650px) {
+  .walking #visit {--stick-size:96px}
+  .walking #tour {bottom:calc(var(--tour-y) - 4px)}
+  .walking.intro #mapButton span {display:none}
+  .walking #world {height:calc(100% - 88px)}
+  .walking #visit {background:linear-gradient(#03072291,transparent 20%,transparent 68%,#080f22 82%)}
+  .walking.intro #visit .masthead {display:none}
+  .walking #visit header {top:calc(var(--pad-top) + 40px)}
+}
+@media (orientation:landscape) {
+  .walking #visit {
+    --stick-size:clamp(96px,15svh,112px);
+    --stick-left:max(clamp(32px,7vw,64px),calc(env(safe-area-inset-left) + 16px));
+  }
+  .walking #tour {
+    bottom:max(42px,calc(22px + env(safe-area-inset-bottom)));
+    right:max(5%,32px,calc(env(safe-area-inset-right) + 16px));
+  }
+  .walking #visit .controls {width:min(48%,520px)}
+  .walking #visit .shortcuts button {padding-inline:3px}
+}
+@media (orientation:landscape) and (max-height:530px) {
+  .walking.intro #mapButton span {display:none}
+  .walking #world {height:calc(100% - 34px)}
+  .walking #visit {background:linear-gradient(#03072291,transparent 22%,transparent 70%,#080f22 89%)}
+}
+#retry3d {padding:0 18px;background:#101e35e8;border:1px solid #d3b279;border-radius:6px;margin:6px auto 0}
+#catChat {
+  position:fixed;inset:auto 0 max(18px,env(safe-area-inset-bottom));margin:0 auto;
+  width:min(94%,570px);padding:14px 13px;overscroll-behavior:contain;
+  background:linear-gradient(118deg,#152d40fa,#0b142bfa 70%);
+  border:1px solid #f3cc88;box-shadow:inset 0 0 0 4px #0c162b,inset 0 0 0 5px #bc985a88,0 8px 26px #02091891;
+  text-align:left;border-radius:9px;
+}
+#catChat[open] {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;top:auto}
+#catChat::backdrop {background:linear-gradient(transparent 42%,#030a1e85)}
+#catChat .catFace {background:#5b3040;border:1px solid #eaba7b;border-radius:50%}
+#catChat svg {width:46px;height:46px;display:block;stroke-width:2.4}
+#catName {margin:0 0 3px;font-size:16px;letter-spacing:.08em}
+#catLine {font-size:15px;line-height:1.55;line-break:strict}
+#catChat button {font-size:14px;padding-inline:8px;color:#ffe3aa;border:1px solid #b69863;border-radius:4px}
+#catChat button:focus-visible {outline-offset:1px}
+body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.point,#inspect) {visibility:hidden}
+@media (max-width:359px) {
+  #catChat[open] {gap:7px}
+  #catChat svg {width:35px;height:35px}
+  #catChat button {padding-inline:5px}
+}
+/* Use the guide line for exceptional notices, away from faces and signs. */
+.walking #visit:has(#warning:not([hidden]),#message:not(:empty)) #guide {display:none}
+.walking #visit :is(#warning,#message:not(:empty)) {
+  position:static;width:100%;transform:none;padding:0;font-size:12px;margin-top:6px;line-height:1.5;background:none;
+}
+@media (orientation:landscape) and (max-height:530px) {
+  .walking #visit:has(#guests.inSight) #stamps {visibility:hidden}
+  .walking #guests button {font-size:13px;letter-spacing:0}
+  .walking #guests button::before {display:none}
+  .walking:not(.intro) #visit .stations button:not(.on-board) {
+    left:auto;right:5%;transform:none;flex-direction:column;padding:5px 9px;gap:1px;
+    font-size:13px;min-height:48px
+  }
+  .walking #visit .stations button:not(.on-board) span {padding:0;border:0}
+  .walking #visit .stations button:not(.on-board)::before,
+  .walking #visit .stations button:not(.on-board)::after {display:none}
+  .walking #visit #stamps {max-width:34%;width:34%;left:max(4%,env(safe-area-inset-left));transform:none}
+  .walking #stamps > span {font-size:12px}
+  .walking #visit :is(#warning,#message:not(:empty)) {font-size:11px;margin-top:3px}
+  .walking #visit header {display:block;top:calc(var(--pad-top) + 2px)}
+  .walking #visit header h1 {font-size:16px}
+  .walking #visit .masthead {display:none}
+  .walking #visit header .name {letter-spacing:0}
+}
+/* On arrival stack the seals beside the title, clear of the moon and torii. */
+@media (orientation:landscape) and (max-height:530px) {
+  .walking.intro #visit #stamps {
+    width:min(21%,112px);top:var(--pad-top);gap:3px;flex-direction:column;
+  }
+  .walking.intro #visit #stamps > span {width:100%;padding:2px 3px}
+  .walking.intro #visit header {top:var(--pad-top);left:25%;width:50%}
+  .walking.intro #visit header h1 {font-size:clamp(16px,4.9svh,22px);margin-top:0}
+}
+@media (orientation:landscape) and (min-width:464px) and (max-height:360px) {
+  .walking.intro #visit header {left:calc(25% - 40px)}
+}
+@media (orientation:portrait) and (max-height:600px) {
+  .walking.intro #visit header {width:62%;left:1%;top:calc(var(--pad-top) + 44px)}
+  .walking.intro #visit header h1 {font-size:clamp(17px,5.1vw,20px);margin-top:0}
+}
+
+/* The countdown grows below the notch. Move the whole title clear of
+   the moon, with room for the brand at the left edge. */
+@media (orientation:portrait) and (min-width:320px) and (min-height:601px) {
+  .walking.intro #visit header {
+    --notch:env(safe-area-inset-top);
+    translate:clamp(max(155px - 50vw,0px - var(--notch)),27svh - 181px - var(--notch),0px) 0;
+  }
+}
+@media (orientation:portrait) and (max-height:450px) {
+  .walking.intro #visit #stamps {max-width:55%}
+  .walking.intro #visit header {top:calc(var(--pad-top) + 36px);width:56%}
+  .walking.intro #visit header h1 {font-size:16px}
+}
+
+/* Keep the monument tour and Hajime's name available together. */
+.walking #visit #inspect:not([hidden]) {
+  left:4%;top:calc(var(--pad-top) + 49px);transform:none;padding-inline:9px;font-size:13px
+}
+@media (orientation:landscape) and (max-height:530px) {
+  .walking #visit #inspect:not([hidden]) {top:var(--pad-top)}
+}
+#map #plan button {font-size:clamp(12px,3.7vw,14px);line-height:1.35;white-space:pre}
+@media (orientation:landscape) and (max-height:530px) {
+  #map #plan button {font-size:13px}
+}
+@media (orientation:portrait) and (max-height:560px) {
+  #map[open] {padding-top:5px}
+  #map #plan {height:clamp(220px,47svh,255px);margin:5px auto}
+  #map #tips {display:none}
+  #map #soundHint {margin:0}
+  #map #mapTitle {font-size:16px;margin-bottom:0}
+  #map p {font-size:12px}
+}
+/* Keep both shortcut hit boxes inside the free span between the two circles. */
+@media (orientation:landscape) and (max-height:530px) {
+  .walking #visit .controls {
+    --edge:max(32px,5%,calc(env(safe-area-inset-left) + 16px),calc(env(safe-area-inset-right) + 16px));
+    width:min(48%,385px,calc(100% - 2 * (var(--edge) + 104px)));
+  }
+  .walking #visit .shortcuts button {font-size:clamp(13px,2.5vw,15px);letter-spacing:0}
+}
+@media (orientation:landscape) and (max-height:530px) {
+  #map[open] {
+    --side:max(env(safe-area-inset-left),env(safe-area-inset-right));
+    width:min(96%,740px,calc(100% - 2 * var(--side) - 8px));
+  }
+  .walking #visit #inspect:not([hidden]) {left:max(4%,calc(env(safe-area-inset-left) + 8px))}
+}
+
+/* Plum branches frame the portraits behind the artwork, never over the eyes. */
+.guestScene::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:url("assets/plum.svg") center/100% 100% no-repeat;
+}
+.guestScene :is(#guestArt,#portrait) {z-index:1}
+.guestMoon {box-shadow:0 0 42px #ffca6740,inset 0 -24px 38px #bf5a2b30}
+.castChat .guestScene {border-color:#f4cc8a}
+.castChat .guestText {background:radial-gradient(ellipse at top left,#24385865,transparent 70%)}
+
+@media (min-width:460px) and (max-width:539px) and (max-height:370px) {
+  .castChat[open] {grid-template-columns:34% 1fr}
+  #guestArt {height:99%}
+  .guestText {padding:8px 12px 3px}
+  .castChat #guestWords,.castChat #line {font-size:14px;line-height:1.42}
+}
+
+/* One action at a time. Keep the original station buttons for flat mode. */
+.walking #visit .stations button {display:none}
+.walking #visit .shortcuts:not(:has(button:not([hidden]))) {display:none}
+.walking #visit .shortcuts button {max-width:218px}
+.walking #guide:empty {display:none}
+/* Keep the same pad centre as a local action becomes available. */
+.walking #visit #tour {bottom:calc(var(--pad-bottom) + 34px)}
+/* Make room for the thumb during a route and on arrival, even with a second line. */
+.walking #visit .controls:has(.shortcuts button:not([hidden])) {
+  --clear:max(calc(50% - 109px),calc(var(--stick-left) + var(--stick-size) + 16px));
+  margin-inline-start:var(--clear);
+  width:min(218px,calc(100% - var(--clear) - max(16px,env(safe-area-inset-right))));
+}
+.walking #visit {background:linear-gradient(#03072282,transparent 22%,transparent 77%,#080f22d9)}
+@media (orientation:portrait) and (max-height:650px) {
+  .walking #world {height:calc(100% - 40px)}
+}
+@media (orientation:landscape) and (max-height:530px) {
+  .walking #visit #tour {bottom:calc(22px + var(--pad-bottom))}
+}
+
+/* A single non-blocking line, only on the first walk. */
+.walking.intro #visit #guide:not(:empty) {color:#ffebbb;text-shadow:0 1px 4px #05071a;white-space:nowrap;letter-spacing:0}
+@media (orientation:landscape) {
+  .walking.intro #visit .controls {width:90%}
+}
+
+/* Put the map and sound in the top row. The pad stays at thumb height. */
+.walking #visit {--map-edge:max(4%,env(safe-area-inset-right))}
+.walking #visit #tour {top:var(--pad-top);right:var(--map-edge);align-items:flex-end}
+/* Keep each icon light while reserving a full 44 px touch target. */
+.walking #visit :is(#mapButton,#soundQuick) {
+  width:44px;height:44px;min-width:44px;padding:0;gap:0;
+  font-size:0;color:#fff3d6;border:0;background:none;box-shadow:none;
+  outline-offset:-4px
+}
+.walking #visit #mapButton {position:absolute;right:0;top:0}
+.walking #visit #soundQuick {right:calc(var(--map-edge) + 46px)}
+.walking #visit :is(#mapButton,#soundQuick)::before {
+  content:"";position:absolute;inset:6px;width:auto;height:auto;clip-path:none;
+  border-radius:50%;border:1px solid #fff0cdba;background:#0c1933ad;
+  box-shadow:0 1px 3px #07132852;pointer-events:none
+}
+.walking #visit :is(#soundQuick,#mapButton):active {transform:none}
+.walking #visit :is(#soundQuick,#mapButton):active::before {background:#55452fe0}
+.walking #visit #mapButton svg {position:relative;width:17px;height:17px;stroke-width:2.2}
+.walking #visit #soundQuick::after {
+  content:"";position:relative;width:18px;height:18px;pointer-events:none;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff3d6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3ZM16 9q2.5 3 0 6M19 6q5 6 0 12'/%3E%3C/svg%3E")
+}
+.walking #visit #soundQuick:is([data-state=off],[data-state=unsupported])::after {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff3d6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9H3v6h4l5 4v-3M10 7l2-2v5M16 9q1 1.5 1 3M19 6q4 4 2 9M3 3l18 18'/%3E%3C/svg%3E")
+}
+.walking #visit #soundQuick[data-state=paused]::after {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff3d6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3ZM16 8v8M20 8v8'/%3E%3C/svg%3E")
+}
+.walking #visit #soundQuick[data-state=error]::after {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff3d6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3ZM18 6v8M18 18v.2'/%3E%3C/svg%3E")
+}
+.walking #visit #soundQuick[data-state=unsupported] {opacity:.68}
+.walking #visit #notice {bottom:calc(var(--size) + 8px)}
+@media (orientation:portrait) and (max-width:759px) {
+  .walking #visit #stamps {width:calc(96% - var(--map-edge) - 150px);gap:3px}
+  .walking #visit #stamps > span {font-size:12px;padding-inline:1px;gap:2px;white-space:nowrap}
+  .walking #visit #stamps > span:first-child {flex:.72}
+}
+@media (orientation:landscape) and (max-height:530px) and (max-width:559px) {
+  .walking.intro #visit header {left:calc(25% - 35px)}
+}
+
+@media (max-width:459px) and (max-height:460px) {
+  #priest:has(#lastTicket:not([hidden])) .guestScene {height:clamp(80px,calc(100svh - 314px),132px)}
+}
+
+/* Keep the fallback controls available on short screens. */
+@media (max-height:554px) {
+  main:not(.walking) #visit:has(#modeNote:not([hidden])) {
+    min-height:100svh;
+    padding-top:max(calc(var(--seasonH) + 6px), env(safe-area-inset-top));
+    padding-bottom:max(6px, env(safe-area-inset-bottom))
+  }
+  main:not(.walking) #visit :is(#stamps,.stations,#guests,#soundQuick) {margin-top:6px}
+}
+@media (orientation:landscape) and (max-height:530px) and (min-width:420px) {
+  main[data-view=visit]:not(.walking):has(#modeNote:not([hidden])) {width:min(100%,760px)}
+  main:not(.walking) #visit:has(#modeNote:not([hidden])) {
+    display:grid;
+    grid-template-columns:minmax(145px,40%) minmax(0,1fr);
+    align-content:center;align-items:center;gap:7px 12px;
+    padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))
+  }
+  main:not(.walking) #visit .masthead {display:none}
+  main:not(.walking) #visit header {container-type:inline-size;width:100%;text-shadow:0 1px 3px #081229,0 0 10px #081229}
+  main:not(.walking) #visit #title {font-size:clamp(16px,10.8cqi,20px)}
+  main:not(.walking) #visit .controls {grid-column:1/-1;width:100%;margin:0}
+  main:not(.walking) #visit #guide:empty {display:none}
+  main:not(.walking) #visit :is(header,#modeNote,#retry3d,#soundQuick) {grid-column:1;justify-self:center;margin:0}
+  main:not(.walking) #visit #stamps {grid-area:1 / 2;width:100%;margin:0 auto;gap:5px}
+  main:not(.walking) #visit #stamps span {padding-inline:2px;letter-spacing:0}
+  main:not(.walking) #visit .stations {grid-area:2 / 2;margin:0}
+  main:not(.walking) #visit .stations button {width:auto;flex:1;padding-inline:3px}
+  main:not(.walking) #visit #guests {grid-area:3 / 2 / 5;width:100%;margin:0 auto}
+  main:not(.walking) #visit #guests button {padding-inline:1px;letter-spacing:0}
+  main:not(.walking) #visit #guests button::before {display:none}
+}
+/* Keep the close action in view when the countdown is visible. */
+@media (orientation:landscape) and (max-height:530px) and (min-width:420px) and (max-width:539px) {
+  #wish[open] {width:95vw;padding:9px 10px 4px}
+  #wish #blessing {position:relative;padding-left:34%}
+  #wish #appleSpirit {position:absolute;inset:0 auto auto 0;width:33%;height:100%;margin:0}
+  #wish #words {min-height:66px;padding-top:0}
+  #wish #prayerLine {font-size:21px}
+  #wish #stamps {margin-bottom:4px;width:100%;gap:4px}
+  #wish #deityTitle {margin:3px auto}
+  #wish #wishClose {margin-left:34%}
+  #wish #invitation {font-size:14px}
+}
+@media (orientation:portrait) and (max-height:480px) {
+  #wish[open] {padding-top:9px}
+  #wish #appleSpirit {height:clamp(75px,calc(100svh - var(--seasonH) - 288px),138px)}
+  #wish #deityTitle {margin-block:3px}
+  #wish #stamps {margin-bottom:3px}
+}
+@media (orientation:landscape) and (min-width:420px) and (max-width:459px) {
+  #priest[open] {display:grid;grid-template-columns:32% 1fr}
+  #priest .guestScene {height:100%}
+  #priest .guestPlace {display:none}
+  #priest .guestText {padding:7px 10px}
+  #priest #line {font-size:14px;line-height:1.45;margin:6px 0}
+  #priestTitle {font-size:21px}
 }

@@ -1,5 +1,5 @@
 import { host, touchesPriest, shopSign } from './priest.js';
-import { pointToGuest, placeNames } from './visitors.js';
+import { pointToGuest, placeNames, resident } from './visitors.js';
 import { catPlaces } from './cats.js';
 import { makeMesh } from './mesh.js';
 import { buildGrounds, groundsBounds, stations } from './grounds.js';
@@ -10,7 +10,8 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
   const el=id=>document.getElementById(id);
   const main=document.querySelector('main'), canvas=el('world'), map=el('map'), stick=el('stick');
   const priest=el('priest'), wish=el('wish'), guestChat=el('guestChat');
-  const paused=()=>map.open || priest.open || wish.open || guestChat.open;
+  const catChat=el('catChat');
+  const paused=()=>map.open || priest.open || wish.open || guestChat.open || catChat.open;
   const keyNames=['KeyW','KeyS','KeyD','KeyA','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
   const keys=new Set();
   const camera={...stations.entry, y:1.63};
@@ -21,10 +22,10 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     canvas.getContext('webgl2',options);
   if(!gl) return null;
   const mesh=makeMesh();
-  const nav=createNavigation(groundsBounds,buildGrounds(mesh));
+  const blocks=buildGrounds(mesh);
+  const nav=createNavigation(groundsBounds,blocks);
   const distance=p=>Math.hypot(camera.x-p.x,camera.z-p.z);
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-  let watchingCats=false;
   let renderer, enabled=true, active=false, ready=false, intro=true;
   let look=null, drag=null, joyX=0, joyZ=0, route=[], goal=null, landing=null;
   let last=0, raf, time=0, gait=0, messageEnd=0, gestureStart=-10;
@@ -71,9 +72,12 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     }
     catTimer=setTimeout(listen,calling>=0 ? 55 : 350);
   }
+  // Complete synchronous setup before attaching any persistent input listeners.
+  // A failed first build can then be retried without duplicating controls.
+  renderer=makeRenderer(canvas,gl,mesh,wake);
   const audioState=new MutationObserver(listen);
   audioState.observe(el('sound'),{attributes:true,attributeFilter:['aria-pressed']});
-  for(const modal of [map,priest,wish,guestChat]) audioState.observe(modal,{attributes:true,attributeFilter:['open']});
+  for(const modal of [map,priest,wish,guestChat,catChat]) audioState.observe(modal,{attributes:true,attributeFilter:['open']});
   window.addEventListener('blur',()=>{ blurred=true; listen(); });
   window.addEventListener('focus',()=>{ blurred=false; listen(); });
 
@@ -90,11 +94,19 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     keys.clear(); look=drag=null; joyX=joyZ=0;
     stick.lastElementChild.style.transform='';
   }
+  const hintKey='suien.double-apple-shrine.walk-hint.v1';
+  let firstWalk=true;
+  try { firstWalk=localStorage.getItem(hintKey)!=='1'; } catch {}
+  function rememberWalk() {
+    if(!firstWalk) return;
+    firstWalk=false;
+    try { localStorage.setItem(hintKey,'1'); } catch {}
+  }
   function manual() {
     if(!active) return;
     if(!moving() && keys.size===0 && drag===null && !look) last=0;
+    if(intro) rememberWalk();
     intro=false;
-    watchingCats=false;
     cancelRoute();
     dirty=true;
   }
@@ -121,7 +133,9 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
       const [x,y,d]=project(0,0);
       const w=clamp(Math.abs(project(sign.hw,0)[0]-project(-sign.hw,0)[0]),50,.83*W);
       const h=clamp(Math.abs(project(0,sign.hh)[1]-project(0,-sign.hh)[1]),44,83);
-      const floor=Math.max(46,el('soundQuick').getBoundingClientRect().bottom+2);
+      const soundBox=el('soundQuick').getBoundingClientRect();
+      const floor=W>H && H<=530 && x-w/2>W*.38 && x+w/2<soundBox.left ?
+        soundBox.top : Math.max(46,soundBox.bottom+2);
       const top=Math.max(floor,y-h*.5);
       if(d>1.9 && y>floor-1 &&
           y+h*.5<H*.71 && x>w*.5 && x<W-w*.5) {
@@ -151,13 +165,13 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     el('wishButton').classList.toggle('nearby',canWish);
     labelSign(el('talk'),canTalk,shopSign);
     labelSign(el('wishButton'),canWish,{x:1.18,y:1.94,z:-6.549,hw:.563,hh:.241});
-    const atTree=placeNames(canvas,camera,!intro && !moving() && !canTalk && !canWish,
-      fieldOfView,viewBasis);
+    const byGuest=placeNames(canvas,camera,!intro && !moving() && !canTalk && !canWish,
+      fieldOfView,viewBasis,blocks);
     const markers=[];
     const fov=fieldOfView(canvas.clientWidth,canvas.clientHeight)[0];
     function point(id,depth,lateral,limit) {
       const marker=el(id);
-      marker.hidden=intro || atTree || canTalk || canWish || !el('inspect').hidden ||
+      marker.hidden=intro || byGuest || canTalk || canWish || !el('inspect').hidden ||
         moving() || Math.abs(camera.pitch)>.54 || depth<2.3 || depth>limit || Math.abs(lateral)>depth*fov*1.22;
       if(!marker.hidden) {
         const x=clamp((.5+.5*lateral/(depth*fov))*canvas.clientWidth,54,canvas.clientWidth-54);
@@ -174,22 +188,17 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     }
     for(const {marker,x} of markers) marker.style.left=Math.round(x)+'px';
     const routeName=stations[goal]?.name;
-    label('advance',moving()?'立ち止まる':canWish?'参拝する':'参拝へ');
-    el('toSlips').hidden=moving();
-    label('toSlips',canTalk?'アダムと話す':'おみくじへ');
+    // Only offer a local action when facing its destination, or stop an active route.
+    el('advance').hidden=!moving() && !canWish;
+    label('advance',moving()?'立ち止まる':'参拝する');
+    el('toSlips').hidden=!canTalk;
     if(!el('visit').inert) label('guide',moving()?(routeName||'選んだ場所')+'へ移動中':
-      canWish?'「参拝する」を一度押すと一礼します':canTalk?'おみくじは何度でも引けます':
-      atTree?'名前か姿を押して話す':
-      intro?'左の輪で歩く　・　ドラッグで見回す':'行き先を選ぶと自動で歩きます');
+      byGuest?'名前か姿を押して話す':
+      intro && firstWalk ? (matchMedia('(pointer:coarse)').matches ?
+        '左の輪で移動　・　画面をなぞって見回す' : 'WASD で移動　・　矢印キーで見回す') : '');
   }
 
-  // Fit all four people in the horizontal field even on a narrow phone.
-  function fitGrove() {
-    const [u]=fieldOfView(canvas.clientWidth,canvas.clientHeight);
-    stations.grove.z=Math.max(.86,1.74/u-2.2);
-  }
   function go(id,point=stations[id]) {
-    if(id==='grove') fitGrove();
     manual();
     note('');
     const {x,z}=camera;
@@ -211,7 +220,6 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     goal=null; route=[];
     landing=stations[id];
     if(id==='eden') shown='eden';
-    if(id==='cats') watchingCats=true;
     if(id==='grove') shown='grove';
     if(id==='back') note('台座の裏には、EDEN の文字。',4);
     dirty=true;
@@ -221,7 +229,6 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     if(moving()) { cancelRoute(); hud(); return; }
     const target=el(id==='hall'?'wishButton':'talk');
     if(target.classList.contains('nearby')) target.click();
-    else go(id);
   }
   function bow() {
     resetInput(); cancelRoute();
@@ -283,11 +290,7 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
       shown=area;
     }
     moved=walked>.0001;
-    // Kneel only at the dedicated viewpoint. Free movement restores eye level.
-    const targetY=watchingCats ? .85 : 1.63;
-    camera.y+=(targetY-camera.y)*(reduced.matches?1:Math.min(1,dt*8));
-    if(Math.abs(camera.y-targetY)<.002) camera.y=targetY;
-    if(moved && !reduced.matches) camera.y=1.63+.026*Math.sin(gait);
+    camera.y=moved && !reduced.matches ? 1.63+.026*Math.sin(gait) : 1.63;
   }
 
   function draw(still=false) {
@@ -295,16 +298,27 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     const bow=!reduced.matches && t<.82 ? .31*Math.sin(t*Math.PI/.82)**2 : 0;
     catDistance=renderer.draw({...camera,pitch:camera.pitch-bow},reduced.matches?0:time,0,still,reduced.matches,main.classList.contains('apples')) ?? 0;
   }
+  let pausedResize;
   function resize() {
     if(!ready || !enabled || !active) return;
-    const place=stations.grove;
-    if(!moving() && distance(place)<.01 && Math.abs(camera.yaw-place.yaw)<.01) {
-      fitGrove(); camera.z=place.z;
-    }
     pendingSize=true;
     dirty=true;
+    // Dialogs suspend the animation loop. Redraw once after a rotation so
+    // the frozen scene keeps its projection even before the dialog closes.
+    if(paused() && !pausedResize) {
+      pausedResize=requestAnimationFrame(()=>{
+        pausedResize=0;
+        if(!ready || !active || !enabled || !paused() || document.hidden) return;
+        try { renderer.resize(1); draw(); }
+        catch(error) { fallback(error); }
+      });
+    }
   }
   function tick(now) {
+    try { renderFrame(now); }
+    catch(error) { fallback(error); }
+  }
+  function renderFrame(now) {
     if(!active || !ready || document.hidden || paused()) { raf=0; return; }
     raf=requestAnimationFrame(tick);
     const elapsed=last?now-last:16;
@@ -372,15 +386,27 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     clearTimeout(settledFrame);
     if(reduced.matches) settledFrame=setTimeout(wake,300);
   }
-  function fallback(reason) {
+  let rebuild=false;
+  function fallback(error) {
+    if(error) console.warn('境内の描画を一時停止しました。',error.message);
+    if(!enabled) return;
+    ready=enabled=false;
     sound.hush();
-    enabled=false;
     setView(false);
-    if(reason) {
-      el('modeNote').textContent=reason;
-      el('modeNote').hidden=false;
+    el('advance').hidden=el('toSlips').hidden=el('inspect').hidden=true;
+    label('guide','');
+    document.dispatchEvent(new Event('shrine-fallback'));
+  }
+  function retry() {
+    if(gl.isContextLost()) return false;
+    if(rebuild) {
+      renderer=makeRenderer(canvas,gl,mesh,wake);
+      rebuild=false;
     }
-    document.dispatchEvent(new Event('shrine-flat'));
+    ready=enabled=true;
+    preview=false; lastBusy=last=0;
+    setView(!el('visit').hidden);
+    return true;
   }
   function setView(show) {
     active=enabled && show;
@@ -388,7 +414,9 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     main.classList.toggle('walking',active);
     canvas.hidden=el('tour').hidden=!active;
     if(!active) {
-      map.close(); wish.close(); guestChat.close(); resetInput(); cancelRoute(); clearTimeout(settledFrame);
+      map.close(); catChat.close();
+      if(enabled) { wish.close(); guestChat.close(); }
+      resetInput(); cancelRoute(); clearTimeout(settledFrame);
       el('hallMarker').hidden=el('slipsMarker').hidden=true;
       cancelAnimationFrame(raf); raf=0;
     } else {
@@ -399,28 +427,69 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     if(!enabled) return;
     if(map.open) map.close();
     Object.assign(camera,stations.entry);
-    intro=true; watchingCats=false; cancelRoute(); resetInput(); note('');
+    intro=true; cancelRoute(); resetInput(); note('');
     gestureStart=-10; dirty=true;
   }
 
   function stickInput(e) {
     const b=stick.getBoundingClientRect(),r=b.width*.32;
     const u=(e.clientX-b.x-b.width/2)/r, v=(e.clientY-b.y-b.height/2)/r;
-    const norm=Math.max(1,Math.hypot(u,v));
-    joyX=u/norm; joyZ=v/norm;
+    // Ignore a resting thumb and keep a continuous speed curve outside the dead zone.
+    const length=Math.hypot(u,v);
+    const speed=clamp((length-.18)/.82,0,1)/Math.max(.18,length);
+    // Keep the first hint until the thumb leaves the stick's dead zone.
+    if(intro && firstWalk && speed>0) manual();
+    joyX=u*speed; joyZ=v*speed;
     stick.lastElementChild.style.transform='translate('+joyX*r+'px,'+joyZ*r+'px)';
   }
   stick.onpointerdown=e=>{
-    if(drag!==null || e.button!==0) return;
-    manual(); drag=e.pointerId; stick.setPointerCapture(drag); stickInput(e);
+    if(!active || paused() || el('visit').inert || drag!==null || e.button!==0) return;
+    if(!intro || !firstWalk) manual();
+    stickInput(e);
+    drag=e.pointerId; stick.setPointerCapture(drag);
   };
   stick.onpointermove=e=>{ if(drag===e.pointerId) stickInput(e); };
   stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
     if(e.pointerId===drag) { drag=null; joyX=joyZ=0; stick.lastElementChild.style.transform=''; dirty=true; }
   };
+  // Use the same world positions as the last rendered frame, including the
+  // approaching cat. Project only on demand. No permanent marker or camera cut.
+  const catLines=[
+    'にゃあ。鳥居の向こうに、賽銭箱があるよ。',
+    'みゃっ。今年もいいこと、ふたつあるといいね。',
+    'ごろごろ……。おみくじなら、神主さんに聞いてね。'
+  ];
+  function talkToCat(tap) {
+    const box=canvas.getBoundingClientRect(), [u,v]=fieldOfView(box.width,box.height);
+    const m=viewBasis(camera);
+    let best=-1, score=Infinity;
+    catPlaces(catDistance).forEach(([x,z],i)=>{
+      const dx=x-camera.x,dz=z-camera.z;
+      const distance=Math.hypot(dx,dz);
+      if(distance>7.6 || (i===2 && (camera.z< -3.1 || camera.x<2))) return;
+      const dy=(i===2 ? .586 : 0)+(i===1 ? .32 : .43)-camera.y;
+      const axis=k=>m[k]*dx+m[k+3]*dy+m[k+6]*dz;
+      const depth=axis(2);
+      if(depth<.28) return;
+      const cx=box.left+box.width*.5*(1+axis(0)/(depth*u));
+      const cy=box.top+box.height*.5*(1-axis(1)/(depth*v));
+      if(cx<box.left || cx>box.right || cy<box.top || cy>box.bottom) return;
+      const scale=box.height*.5/(depth*v);
+      const sx=Math.max(22,scale*.29), sy=Math.max(23,scale*(i===1?.36:.46));
+      const delta=tap ? Math.hypot((tap.clientX-cx)/sx,(tap.clientY-cy)/sy) : distance;
+      if((!tap || delta<=1) && delta<score) {best=i; score=delta;}
+    });
+    if(best<0) return false;
+    resetInput(); cancelRoute(); note(''); hud();
+    el('catLine').textContent=catLines[best];
+    catChat.showModal();
+    return true;
+  }
+  catChat.addEventListener('close',reveal);
+
   // Picking runs on pointerup. On iOS a later synthetic click can otherwise
   // hit a control in the newly opened dialog at the same screen location.
-  canvas.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+  canvas.addEventListener('touchend',e=>{if(e.cancelable) e.preventDefault();},{passive:false});
   canvas.onpointerdown=e=>{
     if(el('visit').inert || look || e.button!==0) return;
     canvas.setPointerCapture(e.pointerId);
@@ -443,12 +512,13 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     const x=((e.clientX-b.x)/b.width*2-1)*f[0], y=(1-(e.clientY-b.y)/b.height*2)*f[1];
     const m=viewBasis(camera);
     const ray=i=>m[i]*x+m[i+1]*y+m[i+2];
+    if(talkToCat(e)) return;
     if(el('talk').classList.contains('nearby') && touchesPriest(camera,ray(0),ray(3),ray(6))) {
       return el('talk').click();
     }
     // Ray against the water plane and the bell/offerings at the front of the hall.
     if(!moving()) {
-      const guest=pointToGuest(camera,ray(0),ray(3),ray(6));
+      const guest=pointToGuest(camera,ray(0),ray(3),ray(6),blocks);
       if(guest) return guest.click();
       const hit=(axis,value)=>(value-(axis===3?camera.y:camera.z))/ray(axis);
       const X=t=>camera.x+t*ray(0), Y=t=>camera.y+t*ray(3), Z=t=>camera.z+t*ray(6);
@@ -471,28 +541,41 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
 
   window.addEventListener('keydown',e=>{
     if(!active || el('visit').inert || paused() || e.metaKey || e.ctrlKey || e.altKey) return;
-    if(keyNames.includes(e.code)) {
+    if(e.code==='KeyC' && !e.repeat) {
+      if(!talkToCat()) note('猫が見えるところで話しかけてみよう。');
+    } else if(keyNames.includes(e.code)) {
       e.preventDefault(); manual(); keys.add(e.code);
     } else if(e.key==='Escape') { cancelRoute(); resetInput(); dirty=true; }
   });
   window.addEventListener('keyup',e=>keys.delete(e.code));
   window.addEventListener('blur',resetInput);
-  window.addEventListener('resize',resize);
+  window.addEventListener('resize',()=>{
+    resetInput(); resize();
+    if(active && enabled && ready && !paused()) hud();
+  });
   reduced.addEventListener('change',wake);
   document.addEventListener('visibilitychange',()=>{resetInput();wake();});
   el('inspect').onclick=()=>go('back');
   for(const [id,place] of Object.entries(stations)) {
     if(id==='back') continue;
     const button=document.createElement('button');
-    button.textContent=place.name+(id==='grove'?'\n誰かいる？':id==='slips'?'\n神主アダム':id==='hall'?'\n参拝':''); button.dataset.place=id;
-    const coords={gate:[50,65],basin:[18,39],hall:[50,13],slips:[83,21],eden:[82,45],grove:[17,16],cats:[18,80],entry:[50,89]};
+    const guest=resident(id);
+    const purpose=guest || (id==='slips'?'神主':id==='hall'?'参拝':'');
+    button.dataset.place=id;
+    button.textContent=place.name+(purpose?'\n'+purpose:'');
+    if(guest) {
+      button.className='meet';
+      const tag=el('guests').querySelector('[data-guest-place="'+id+'"]');
+      tag.dataset.where=place.name;
+    }
+    const coords={gate:[50,65],basin:[18,39],hall:[50,13],slips:[83,21],eden:[82,45],grove:[17,16],entry:[50,89]};
     button.style.left=coords[id][0]+'%';
     button.style.top=coords[id][1]+'%';
     button.onclick=()=>{map.close(); go(id);};
     el('plan').append(button);
   }
   el('mapButton').onclick=()=>{
-    resetInput(); cancelRoute();
+    resetInput(); cancelRoute(); hud();
     for(const button of map.querySelectorAll('[data-place]')) button.classList.toggle('next',button.dataset.place===current());
     const marker=el('here');
     marker.style.left=(50+camera.x*4.75)+'%';
@@ -509,10 +592,9 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
   el('hallMarker').onclick=()=>{resetInput();go('hall');};
   el('slipsMarker').onclick=()=>{resetInput();go('slips');};
   wish.addEventListener('close',reveal);
-  el('flat').onclick=()=>fallback('平面で参拝中です。再読み込みで3Dに戻ります。');
   el('photo').onclick=()=>{
-    renderer.resize(1);
-    draw();
+    try { renderer.resize(1); draw(); }
+    catch(error) { fallback(error); return; }
     canvas.toBlob(blob=>{
       if(!blob) { note('風景を保存できませんでした。'); return; }
       const a=document.createElement('a');
@@ -524,13 +606,12 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
   };
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();
-    ready=false;
-    fallback('3Dの描画が止まったため、平面で参拝できます。');
+    rebuild=true;
+    fallback();
   });
   canvas.addEventListener('webglcontextrestored',()=>{
-    if(!gl.isContextLost()) el('modeNote').textContent='再読み込みで3Dに戻れます。';
+    if(!gl.isContextLost()) document.dispatchEvent(new Event('shrine-restored'));
   });
-  renderer=makeRenderer(canvas,gl,mesh,wake);
   ready=true;
-  return {setView,reset,advance,bow,newDay(){map.close();note('');wake();},refresh:wake,get enabled(){return enabled;}};
+  return {setView,reset,advance,bow,retry,newDay(){map.close();note('');wake();},refresh:wake,get enabled(){return enabled;}};
 }

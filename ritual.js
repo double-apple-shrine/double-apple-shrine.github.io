@@ -1,4 +1,5 @@
-// Local synthesized effects and one optional music loop. No playback before an explicit tap.
+// Default on, but wait for an actual visit gesture before creating any audio.
+// An explicit mute takes priority, including on the first tap.
 // Original procedural cat voice. No recordings, imported samples or remote assets.
 function catVoice(context,output,pan,level) {
   const duration=.76+.21*Math.random(), peak=562+Math.random()*120;
@@ -66,6 +67,7 @@ export function ritualEffects(button) {
   const hint=document.getElementById('soundHint');
   const labels={
     off: ['音をオン','音楽と効果音を再生します。'],
+    waiting: ['音オン','操作すると音が出ます。押すと消音します。'],
     loading: ['読込中','もう一度押すと音をオフにします。'],
     on: ['音オン','もう一度押すと音をオフにします。'],
     paused: ['再開','音が中断されました。押して再開できます。'],
@@ -73,7 +75,9 @@ export function ritualEffects(button) {
     unsupported: ['音非対応','このブラウザでは音を再生できません。'],
   };
   let context, output, noise, voice, track, music;
-  let wanted=false, away=false, state, generation=0, watchdog;
+  const muteKey='suien.double-apple-shrine.muted.v1';
+  let wanted=!!Context, away=false, state, generation=0, watchdog;
+  try { if(localStorage.getItem(muteKey)==='1') wanted=false; } catch {}
   let position=0, started=0;
   const visible=()=>!document.hidden && !away;
   const enabled=()=>state==='on' && context.state==='running' && visible();
@@ -85,7 +89,9 @@ export function ritualEffects(button) {
       control.textContent=text;
       control.dataset.state=state;
       control.disabled=state==='unsupported';
-      control.setAttribute('aria-pressed',String(state==='on'));
+      const selected=state==='waiting' || state==='on' || state==='loading';
+      control.setAttribute('aria-pressed',String(selected));
+      control.title=selected?'音を消す':text;
       control.setAttribute('aria-label',text+'。'+description);
     }
     if(hint) hint.textContent=state==='on'?'音が出ないときはタブや端末の消音を確認。':description;
@@ -234,7 +240,10 @@ export function ritualEffects(button) {
     }
     display(next);
   }
-  function off() { silence('off'); }
+  function off() {
+    silence('off');
+    try { localStorage.setItem(muteKey,'1'); } catch {}
+  }
 
   function recover() {
     if(wanted && state==='paused' && visible()) activate(false);
@@ -265,7 +274,7 @@ export function ritualEffects(button) {
         watchContext(context);
       }
       const ctx=context;
-      // Keep resume and the short confirmation in the click call stack. A
+      // Keep resume in the gesture. Only a direct unmute plays a chime. A
       // blocked resume can stay pending; give the next tap a fresh chance.
       const resume=ctx.resume();
       watchdog=setTimeout(()=>{ if(current()) silence('paused'); },2000);
@@ -275,7 +284,7 @@ export function ritualEffects(button) {
         for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
       }
       output=ctx.createGain();
-      output.gain.value=.65;
+      output.gain.value=.52;
       output.connect(ctx.destination);
       if(tapped) {
         burst(ctx.currentTime,.12,.18,1100);
@@ -298,7 +307,9 @@ export function ritualEffects(button) {
       source.loop=true;
       const bed=ctx.createGain();
       // This particular MP3 peaks at -14.9 dBFS. Leave headroom for effects.
-      bed.gain.value=1.35;
+      // Ease in the loop without changing the balance of music and effects.
+      bed.gain.setValueAtTime(0,ctx.currentTime);
+      bed.gain.linearRampToValueAtTime(1.35,ctx.currentTime+.8);
       source.connect(bed).connect(output);
       started=ctx.currentTime;
       source.start(0,position);
@@ -318,13 +329,30 @@ export function ritualEffects(button) {
 
   for(const control of buttons) {
     control.onclick=()=>{
-      if(state==='on' || state==='loading') off();
-      else if(Context) activate(true);
+      if(state==='waiting' || state==='on' || state==='loading') off();
+      else if(Context) {
+        try { localStorage.removeItem(muteKey); } catch {}
+        activate(true);
+      }
     };
   }
-  display(Context?'off':'unsupported');
+  function unlock(event) {
+    if(!event.isTrusted || !wanted || !visible() || (state!=='waiting' && state!=='paused')) return;
+    // Movement keys still walk when the sound button has keyboard focus.
+    const toggling=event.type!=='keydown' || event.code==='Space' || event.code==='Enter';
+    if(toggling && buttons.some(control=>control.contains(event.target))) return;
+    if(event.type==='keydown' && (event.repeat || event.metaKey || event.altKey || event.ctrlKey ||
+       !/^(Key[WASDC]|Arrow(Up|Down|Left|Right)|Enter|Space)$/.test(event.code))) return;
+    if(event.type==='pointerdown' && (event.pointerType!=='mouse' || event.button!==0)) return;
+    if(event.type==='pointerup' && (event.pointerType==='mouse' || event.button!==0)) return;
+    activate(false);
+  }
+  // Touch release counts even if a drag of the stick suppresses the click.
+  const gestures=window.PointerEvent ? ['pointerdown','pointerup','click','keydown'] : ['touchend','click','keydown'];
+  for(const name of gestures) document.addEventListener(name,unlock,{capture:true,passive:true});
+  display(!Context?'unsupported':wanted?'waiting':'off');
   function background() {
-    if(wanted && state!=='paused') silence('paused');
+    if(wanted && state!=='paused' && state!=='waiting') silence('paused');
   }
   document.addEventListener('visibilitychange',()=>document.hidden?background():recover());
   window.addEventListener('pagehide',()=>{ away=true; background(); });

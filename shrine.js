@@ -1,7 +1,6 @@
 import { dayNumber, dateKey, untilMidnight, newSeed, dailyTicket, resultFor, shareText } from './fortunes.js';
 import { renderCard } from './card.js';
 import { setupGuests } from './visitors.js';
-import { openGrounds } from './walk.js';
 import { ritualEffects } from './ritual.js';
 let walk;
 
@@ -27,25 +26,22 @@ function preparePaper() {
 }
 
 // A voluntary conversation never draws a ticket or advances the rites.
-function aboutFortune() {
-  return ticket ? 'またおみくじ引くのか。いいぞ、前の札は先に保存しておくのだ。'
-    : '何度でも引けるぞ。俺のおすすめは……もうわかるな？';
+const smallTalk = [
+  'りんごの雨、見たことあるか？',
+  '雪の中だと、赤が映えるよな。',
+  '俺は青りんごも好きだぞ。',
+];
+let chatIndex = 0;
+function sayAdam(text) {
+  const reminder = ticket ? '\n引き直すと前の札は消えるぞ。\n残すなら先に画像を保存してな。' : '';
+  $('#line').textContent = text + reminder;
 }
-const answers = {
-  prayer: () => '賽銭箱の前で「参拝する」を一度押せば、一礼できるぞ。',
-  flavor: () => 'アニスの甘い香りが、煙の中で二つのりんごに化ける。これが俺の愛するダブルアップルだ。',
-  fortune: aboutFortune,
-  name: () => '双亜布留神社と書いて、ダブルアップル神社と読むのだ。……覚えたな？',
-};
 function greetAdam() {
   if (sync() || wish.open || priest.open || !$('#ceremony').hidden) return;
   preparePaper();
-  for (const button of $('#topics').children) button.setAttribute('aria-pressed', 'false');
-  $('#line').textContent = ticket ? aboutFortune()
-    : '正月はシーシャを休んで、実家の神社を手伝ってるんだ。さあ、おみくじを引くのだ。';
+  sayAdam(ticket ? 'また来たな。もう一度引くか？' : 'よく来たな。俺はアダムだ。\nおみくじ、引いていくか？');
   $('#drawAtAdam').textContent = ticket ? 'もう一度引く' : 'おみくじを引く';
   $('#lastTicket').hidden = !ticket || !$('#result').hidden;
-  $('#chatMore').open = false;
   priest.showModal();
   priest.scrollTop = 0;
 }
@@ -54,16 +50,11 @@ $('#again').onclick = greetAdam;
 $('#lastTicket').onclick = () => {
   if (ticket && !sync()) showResult();
 };
-for (const button of $('#topics').children) {
-  button.onclick = () => {
-    if (sync()) return;
-    for (const choice of $('#topics').children) choice.setAttribute('aria-pressed', String(choice === button));
-    $('#line').textContent = answers[button.dataset.topic]();
-    $('#chatMore').open = false;
-    $('#chatMore summary').focus({preventScroll:true});
-    priest.scrollTop = 0;
-  };
-}
+$('#smallTalk')?.addEventListener('click', () => {
+  if (sync()) return;
+  sayAdam(smallTalk[chatIndex]);
+  chatIndex = (chatIndex + 1) % smallTalk.length;
+});
 let day = dayNumber();
 let seed;
 let timer;
@@ -140,8 +131,9 @@ wish.addEventListener('close', () => {
   clearTimeout(inviteTimer);
   if (!$('#visit').hidden) {
     updateStamps($('#visit'));
-    $('#guide').textContent = walk?.enabled ? '左の輪で歩く　・　ドラッグで見回す' : '';
-    if ($('#wishButton').getClientRects().length) $('#wishButton').focus({preventScroll:true});
+    $('#guide').textContent = '';
+    const focusTarget=walk?.enabled ? ($('#advance').hidden ? $('#mapButton') : $('#advance')) : $('#wishButton');
+    focusTarget.focus({preventScroll:true});
   }
 });
 
@@ -228,13 +220,14 @@ function beginDraw() {
       if (!first) seed = newSeed();
       ticket = DRAWN;
       saveState();
-      showResult(first);
+      showResult(first, true);
     }, reduced.matches ? 700 : 1650);
   }, 5000);
 }
 
 function visit() {
   $('#guestChat').close();
+  $('#catChat')?.close();
   revision++;
   endCeremony();
   wish.close();
@@ -245,6 +238,7 @@ function visit() {
   news.open = false;
   dialog.close();
   $('.controls').append($('#message'), $('#warning'));
+  $('#warning').textContent = '保存できないため、今回の参拝のみ有効です。';
   $('#result').hidden = true;
   $('#visit').hidden = false;
   $('main').dataset.view = 'visit';
@@ -254,6 +248,8 @@ function visit() {
 }
 
 function clearImage() {
+  $('article').removeAttribute('data-luck');
+  $('article').removeAttribute('data-bloom');
   if (imageUrl) URL.revokeObjectURL(imageUrl);
   imageUrl = shareFile = null;
   clearTimeout(hintTimer);
@@ -268,7 +264,7 @@ function clearImage() {
   $('#details').classList.remove('accessible');
 }
 
-async function showResult(first=false) {
+async function showResult(first=false, drawnHere=false) {
   $('#guestChat').close();
   cancelBow();
   wish.close();
@@ -280,6 +276,7 @@ async function showResult(first=false) {
   walk?.setView(false);
   dialog.close();
   $('#hint').after($('#warning'));
+  $('#warning').textContent = 'このブラウザには結果を保存できません。ページを開いている間のみ有効です。';
   const date = dateKey(day);
   const tied = ticket === TIED;
   const fortune = resultFor(dailyTicket(day, seed), tied);
@@ -287,7 +284,7 @@ async function showResult(first=false) {
   clearImage();
   $('#visit').hidden = true;
   $('#result').hidden = false;
-  updateStamps($('#result'), first ? 'lotStamp' : null);
+  updateStamps($('.result-nav') || $('#result'), first ? 'lotStamp' : null);
   if (first) sound.stamp();
   $('main').dataset.view = 'result';
   $('#tie').hidden = rank !== '凶';
@@ -297,6 +294,16 @@ async function showResult(first=false) {
     const el = document.createElement(line.startsWith(rank) ? 'h3' : 'p');
     el.textContent = line;
     $('#details').append(el);
+  }
+  // Reflow the same text beside the original, downloadable slip on short screens.
+  const reading = $('#reading');
+  if (reading) {
+    reading.replaceChildren();
+    for (const text of [rank + '「' + title + '」', message, flavor, item]) {
+      const line = document.createElement('p');
+      line.textContent = text;
+      reading.append(line);
+    }
   }
   $('textarea').value = shareText(date, fortune, tied);
   $('#share').disabled = $('#manual').disabled = true;
@@ -311,6 +318,10 @@ async function showResult(first=false) {
     if (request !== revision) return;
     $('#details').classList.add('accessible');
     $('#card').hidden = false;
+    if (rank === '大吉') {
+      $('article').dataset.luck = 'great';
+      if (drawnHere && !reduced.matches) $('article').dataset.bloom = 'once';
+    }
     const name = 'double-apple-' + date + '-' + rank + '.png';
     for (const link of downloads) {
       link.href = imageUrl;
@@ -381,11 +392,13 @@ function yearClock(now) {
     return;
   }
   finishCheer();
-  // Total hours, including earlier days. At 20:00 JST the clock shows 4時間00分00秒.
+  // A quiet minute reading until the final minute. Keep the JST deadline.
   const hours = Math.floor(remaining / 3600);
-  const minutes = String(Math.floor(remaining / 60) % 60).padStart(2, '0');
-  const seconds = String(remaining % 60).padStart(2, '0');
-  season.textContent = `年明けまであと ${hours}時間${minutes}分${seconds}秒`;
+  const minutes = Math.floor(remaining / 60) % 60;
+  const duration = hours ? `${hours}時間${String(minutes).padStart(2, '0')}分` :
+    minutes ? `${minutes}分` : `${String(remaining).padStart(2, '0')}秒`;
+  const label = `年明けまで　${duration}`;
+  if (season.textContent !== label) season.textContent = label;
   if (!document.hidden) seasonTick = setTimeout(() => {
     const time = Date.now();
     if (dayNumber(time) !== day) sync();
@@ -431,7 +444,7 @@ function sync() {
       return false;
     }
     visit();
-    moveFocus(walk?.enabled ? $('#advance') : $('#wishButton'));
+    moveFocus(walk?.enabled ? $('#mapButton') : $('#wishButton'));
   }
   return changed;
 }
@@ -453,7 +466,7 @@ $('#back').onclick = () => {
   if (sync()) return;
   clearImage();
   visit();
-  moveFocus(walk?.enabled ? $('#advance') : $('#wishButton'));
+  moveFocus(walk?.enabled ? $('#mapButton') : $('#wishButton'));
 };
 for (const link of downloads) {
   link.onclick = event => {
@@ -537,26 +550,112 @@ window.addEventListener('storage', event => {
 window.addEventListener('pageshow', sync);
 window.addEventListener('focus', sync);
 document.addEventListener('visibilitychange', sync);
-document.addEventListener('shrine-flat',()=>{ preparePaper(); if(!$('#visit').hidden) visit(); });
+// Reload only on an explicit request. A lost GL context invalidates every GPU resource.
+// During a Pages rollout an older HTML document may load the new modules.
+let retry3d = $('#retry3d');
+if (!retry3d) {
+  retry3d = document.createElement('button');
+  retry3d.type = 'button';
+  retry3d.id = 'retry3d';
+  retry3d.hidden = true;
+  retry3d.textContent = '3Dを再試行';
+  $('#modeNote').after(retry3d);
+}
+const face=$('#portrait');
+if (face) {
+  const updateFace=()=>{ face.hidden=face.complete && !face.naturalWidth; };
+  face.addEventListener('error',updateFace);
+  face.addEventListener('load',updateFace);
+  updateFace();
+}
+let starting=false, attempts=0, moduleFailed=false;
+function simpleVisit(message) {
+  preparePaper();
+  $('main').classList.remove('arriving');
+  $('#modeNote').textContent = message;
+  $('#modeNote').hidden = retry3d.hidden = false;
+}
+function walkedIn() {
+  $('main').classList.remove('arriving');
+  $('#modeNote').hidden = retry3d.hidden = true;
+  $('#modeNote').textContent = '';
+}
+document.addEventListener('shrine-fallback', () => {
+  // Keep a prayer, a conversation or an active draw intact during a GPU reset.
+  simpleVisit('3Dを中断しました。平面で続けられます。');
+});
 setupGuests(() => !$('#visit').hidden && !$('#visit').inert && !sync());
 if (!sync()) visit();
 
-// The stall, conversation and midnight greeting share one full-body sprite.
-async function startWalk() {
-  try {
-    await Promise.all([document.fonts.load('700 32px Shrine'), $('#portrait').decode()]);
-    walk = openGrounds(reduced, () => wished, () => !!ticket, sound);
-    if (walk) {
-      walk.setView(!$('#visit').hidden);
-      $('main').classList.remove('arriving');
-      return;
-    }
-  } catch (err) {
-    console.warn('3Dを初期化できませんでした。',err.message);
-  }
-  preparePaper();
-  $('main').classList.remove('arriving');
-  $('#modeNote').textContent='この端末では平面で参拝できます。';
-  $('#modeNote').hidden=false;
+function withinTime(task, ms) {
+  let timeout;
+  return Promise.race([task,new Promise((_,reject) => {
+    timeout=setTimeout(() => reject(new Error('読み込みがタイムアウトしました')),ms);
+  })]).finally(() => clearTimeout(timeout));
 }
+
+// Never switch modes mid-prayer or while using a flat-mode conversation.
+function whenFree(resume) {
+  if (!$('#visit').inert && !document.querySelector('dialog[open]')) return resume();
+  const observer=new MutationObserver(() => {
+    if ($('#visit').inert || document.querySelector('dialog[open]')) return;
+    observer.disconnect();
+    resume();
+  });
+  observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['inert','open']});
+}
+
+async function startWalk() {
+  if (starting || walk?.enabled) return;
+  if (!$('#catChat')) {
+    simpleVisit('更新中です。平面で続けられます。');
+    retry3d.onclick = () => location.reload();
+    return;
+  }
+  starting=retry3d.disabled=true;
+  try {
+    if (walk) {
+      if (!walk.retry) { location.reload(); return; }
+      if (walk.retry()) { walkedIn(); return; }
+    } else {
+      // Only the scene code is required. A damaged font or portrait must
+      // never hold the entire visit on the loading illustration.
+      const assets=Promise.allSettled([
+        Promise.resolve().then(() => document.fonts.load('700 32px Shrine')),
+        Promise.resolve().then(() => $('#portrait').decode())
+      ]);
+      const module=attempts++ ? import('./walk.js?retry='+attempts) : import('./walk.js');
+      const [{openGrounds}]=await Promise.all([
+        withinTime(module,10000).catch(error => {
+          // Some engines cache a failed nested module for this document.
+          // Only a deliberate tap can reload; never interrupt a visit.
+          if (moduleFailed) {
+            retry3d.textContent='再読み込みして3Dを試す';
+            retry3d.onclick=()=>location.reload();
+          }
+          moduleFailed=true;
+          throw error;
+        }), withinTime(assets,1400).catch(() => {})
+      ]);
+      // A flat-mode conversation may have opened during a network retry.
+      if ($('#visit').inert || document.querySelector('dialog[open]')) {
+        await new Promise(whenFree);
+      }
+      walk=openGrounds(reduced, () => wished, () => !!ticket, sound);
+      if (walk) {
+        walk.setView(!$('#visit').hidden);
+        walkedIn();
+        return;
+      }
+    }
+  } catch (error) {
+    console.warn('3Dの準備ができませんでした。',error.message);
+  } finally {
+    starting=retry3d.disabled=false;
+  }
+  simpleVisit('平面の境内で参拝できます。');
+}
+
+retry3d.onclick=()=>whenFree(startWalk);
+document.addEventListener('shrine-restored',()=>whenFree(startWalk));
 startWalk();

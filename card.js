@@ -1,6 +1,13 @@
 // The displayed image, download and Web Share file all come from this one PNG.
 export async function renderCard(art, date, fortune, tied) {
-  await Promise.all([art.decode(), document.fonts.load('700 54px Shrine')]);
+  // A missing display font should not prevent saving a legible slip.
+  const typeface = Promise.resolve().then(() => document.fonts.load('700 54px Shrine')).catch(() => {});
+  let timeout;
+  try {
+    await Promise.all([art.decode(), Promise.race([
+      typeface, new Promise(resolve => { timeout = setTimeout(resolve, 1400); })
+    ])]);
+  } finally { clearTimeout(timeout); }
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1500;

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" preserveAspectRatio="none">
+  <defs>
+    <g id="blossom">
+      <path fill="currentColor" stroke="#ffda98" stroke-width=".65" d="M-4-5C-12-20 11-21 5-5C16-15 24 5 7 4C21 12 1 24 0 8C-3 24-21 11-7 4C-24 3-15-15-4-5Z"/>
+      <circle r="3.5" fill="#fac279"/>
+      <path d="M0 0v-8m0 8 8-3m-8 3 5 7m-5-7-5 7m5-7-8-3" stroke="#ffce72" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+    <g id="spray" stroke-linejoin="round">
+      <path d="M-8 115 15 71 22 43 40 27 58 19 78 -4 64 21 42 32 27 49 22 76 -5 132" fill="#512134" stroke="#f6b269" stroke-width="1.5"/>
+      <path d="M15 78 4 50 -4 46M24 57l27-8 21-16M37 29l-1-17-10-14M53 24l11-9 19-4" stroke="#d99058" fill="none" stroke-width="2.4"/>
+      <use href="#blossom" color="#bc283c" transform="translate(20 67) rotate(30) scale(.82)"/>
+      <use href="#blossom" color="#fff3db" transform="translate(41 28) rotate(-17) scale(.91)"/>
+      <use href="#blossom" color="#ce3342" transform="translate(61 17) scale(.61)"/>
+      <use href="#blossom" color="#fae4c5" transform="translate(6 48) scale(.62)"/>
+      <use href="#blossom" color="#ed6972" transform="translate(63 40) rotate(32) scale(.48)"/>
+      <circle cx="76" cy="31" r="3.5" fill="#ce3342" stroke="#ffdfaa"/>
+    </g>
+    <path id="spark" d="M0-8Q.8-.8 6 0Q.8.8 0 8Q-.8.8-6 0Q-.8-.8 0-8" fill="#fff5c5"/>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke="#ffcf88">
+    <path d="M-6 221h76m-38 10h62m-98-23h38M222 87h101m-60 11h49" opacity=".73" stroke-width="4"/>
+    <path d="M-5 213h54m-40 27h56m183-159h75m-53 24h53" opacity=".9" stroke-width="1.3"/>
+  </g>
+  <use href="#spray"/>
+  <use href="#spray" transform="translate(320 320) rotate(180) scale(1.22)"/>
+  <use href="#spark" x="43" y="126"/>
+  <use href="#spark" x="287" y="177"/>
+  <use href="#spark" transform="translate(22 159) scale(.57)"/>
+  <use href="#spark" transform="translate(264 52) scale(.75)"/>
+  <g fill="#ffecd2"><circle cx="21" cy="138" r="1.6"/><circle cx="297" cy="157" r="2"/><circle cx="89" cy="49" r="2.1"/><circle cx="255" cy="30" r="1.7"/></g>
+</svg>
