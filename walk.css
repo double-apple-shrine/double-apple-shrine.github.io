@@ -91,15 +91,6 @@
   font: 700 clamp(14px,1.8svh,17px)/1.6 var(--mincho);
   color: #ffdfac;
 }
-.walking #modeNote { display: none }
-#modeNote {
-  /* Follow the actual ruby line height, which varies across browsers. */
-  width: 100%;
-  margin-top: clamp(4px, .9svh, 9px);
-  padding: 3px 6px;
-  background: #040923ca;
-  font-size: 13px;
-}
 #map {
   max-height: 94svh;
   width: min(94vw,425px);
@@ -211,11 +202,7 @@
   padding:0 12px; border-radius:3px; margin:0; font-size:clamp(14px,1.92svh,17px);
 }
 #visit .stations button span {font-size:.85em; border-right:1px solid #ba925f; padding-right:.5em; color:var(--gold)}
-main:not(.walking) #visit .stations button {flex-direction:column;gap:1px;width:42%;min-height:53px}
-main:not(.walking) #visit .stations button span {padding:0;border:0}
-main:not(.walking) #visit .stations #talk span {font-size:0}
-main:not(.walking) #visit .stations #talk span::before {content:"おみくじ処";font-size:12px}
-.walking #wishButton:not(.nearby) {display:none}
+#wishButton:not(.nearby) {display:none}
 .walking #visit .stations button, #inspect {
   position:absolute;top:max(72px,11svh,calc(env(safe-area-inset-top) + 65px));
   left:50%; transform:translateX(-50%); white-space:nowrap;
@@ -525,10 +512,10 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
 .walking #visit .stations .on-board.tight::after,
 .walking #visit .stations .on-board.tight::before {display:none}
 
-/* Conversations around the shrine. Keep the original flat shrine usable too. */
+/* Conversations around the shrine (3D proximity tags only). */
 #plan button.meet {white-space:pre-line;line-height:1.35;color:#fff2c9;background:#15403b}
-#guests {display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:10px auto 0;width:94%}
-#guests p {width:100%;font:700 14px/1.4 var(--mincho);color:var(--gold);text-shadow:0 1px 4px #070d1e}
+#guests {display:contents}
+#guests:not(.inSight),#guests .out {display:none}
 .guestTag {
   border:1px solid var(--ink);color:#fff9ec;background:linear-gradient(#1d3044,#0a1429);
   padding:0 10px;min-width:76px;box-shadow:0 3px 6px #010614aa,inset 0 0 0 3px #0e1728;
@@ -541,8 +528,6 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
        radial-gradient(circle at 75% 39%,transparent 1px,#000 1.3px);
   mask-composite:intersect;
 }
-.walking #guests {display:contents}
-.walking #guests:not(.inSight),.walking #guests p,.walking #guests .out {display:none}
 .walking #guests button {position:absolute;min-width:0;padding:0 3px;transform:translateX(-50%);z-index:1}
 .walking #guests button {
   color:var(--ink);
@@ -619,15 +604,6 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
   .castChat[open] .guestText {animation:guestIn .22s ease-out both}
   @keyframes guestIn {from{opacity:0;translate:0 5px}}
 }
-#mapButton span {display:none}
-.walking.intro #mapButton {position:relative}
-.walking.intro #mapButton span {
-  display:block;position:absolute;bottom:calc(100% + 7px);white-space:nowrap;right:-5px;
-  background:#123c37f5;border:1px solid #f5ca85;border-radius:4px;padding:5px 8px;
-  color:#ffefd3;font-size:13px;box-shadow:0 2px 5px #060b19aa
-}
-.walking.intro #mapButton span::after {content:"";position:absolute;top:100%;right:35%;border:5px solid transparent;border-top-color:#f5ca85}
-@media(max-height:415px){.walking.intro #mapButton span {padding:3px 5px;font-size:12px}}
 /* The tour controls share a row with shortcuts at intermediate heights too. */
 @media (min-width:760px) and (min-height:531px) and (max-height:599px) {
   .walking #visit .controls {width:min(62%,520px)}
@@ -674,10 +650,6 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
 
 #guestChat[data-person=hajime] .guestScene {background:linear-gradient(150deg,#1c345b,#283b68 50%,#111b37)}
 .castChat .guestMoon {width:78%}
-main:not(.walking) #guests {max-width:416px;gap:5px}
-main:not(.walking) #guests p {color:#ffefc4;background:#09142def;padding:3px 6px;width:max-content;margin-inline:auto}
-main:not(.walking) #guests p {width:100%;max-width:100%}
-main:not(.walking) #guests button {min-width:0;flex:1 1 20%;padding-inline:4px;font-size:14px}
 @media (max-width:459px), (max-width:600px) and (min-height:541px) {
   .castChat .guestMoon {width:auto;height:108%;top:10%}
 }
@@ -688,73 +660,24 @@ main:not(.walking) #guests button {min-width:0;flex:1 1 20%;padding-inline:4px;f
 
 /* Leave the home indicator and the browser's edge gestures outside the pad. */
 html:has(main.walking) { overscroll-behavior:contain }
-.walking #visit {
-  --pad-bottom:max(16px,env(safe-area-inset-bottom));
-  --stick-left:max(clamp(24px,7vw,38px),calc(env(safe-area-inset-left) + 16px));
-  --stick-size:clamp(96px,26vw,112px);
-  padding-bottom:var(--pad-bottom);
+main:not(.walking) #visit :is(#stamps,.stations,#guests,#soundQuick,#tour,.shortcuts,#guide) {display:none}
+.walking #retry3d {display:none}
+#retry3d {
+  padding:0 22px;min-height:48px;color:var(--gold);
+  background:#101e35e8;border:1px solid #d3b279;border-radius:6px;margin:24px auto auto
 }
-.walking #tour {
-  --size:var(--stick-size);
-  left:var(--stick-left);
-  right:max(26px,calc(env(safe-area-inset-right) + 16px));
-}
-.walking #mapButton {width:clamp(60px,17vw,74px);height:clamp(60px,17vw,74px)}
-/* Keep the scene visible. Light up the rim only while steering. */
-.walking #stick {
-  border-radius:50%;border:1px solid #fff0cead;
-  background:#15253f40;color:#fff5dcde;
-  box-shadow:0 1px 4px #08142c40,inset 0 0 0 1px #0e1a2e33;
-  -webkit-touch-callout:none
-}
-.walking #stick svg {filter:drop-shadow(0 1px 1px #101831aa)}
-.walking #stick span {
-  border:1px solid #fff9e9da;
-  background:linear-gradient(155deg,#fff8e4a8,#ffe1a866);
-  box-shadow:0 2px 5px #0d142f55,inset 0 1px 3px #ffffff52
-}
-.walking #stick:is(:active,:has(span[style*="translate"])) {
-  border-color:#fff3cd;color:#fff4d6;background:#10233d52
-}
-.walking #stick:is(:active,:has(span[style*="translate"])) span {
-  background:#ffe2a9d9;border-color:#fff8e9
-}
-.walking #stick > * {pointer-events:none}
 .walking #visit:has(#warning:not([hidden])) #tour,
 .walking #visit:has(#message:not(:empty)) #tour {margin-bottom:0}
 .walking #visit:has(#warning:not([hidden])) #message {display:none}
-.walking #visit .controls {margin-inline:auto}
-@media (orientation:portrait) {
-  .walking #tour {bottom:var(--tour-y)}
-  .walking #visit .controls {width:min(87%,510px)}
-}
 @media (orientation:portrait) and (max-height:650px) {
-  .walking #visit {--stick-size:96px}
-  .walking #tour {bottom:calc(var(--tour-y) - 4px)}
-  .walking.intro #mapButton span {display:none}
-  .walking #world {height:calc(100% - 88px)}
   .walking #visit {background:linear-gradient(#03072291,transparent 20%,transparent 68%,#080f22 82%)}
   .walking.intro #visit .masthead {display:none}
-  .walking #visit header {top:calc(var(--pad-top) + 40px)}
-}
-@media (orientation:landscape) {
-  .walking #visit {
-    --stick-size:clamp(96px,15svh,112px);
-    --stick-left:max(clamp(32px,7vw,64px),calc(env(safe-area-inset-left) + 16px));
-  }
-  .walking #tour {
-    bottom:max(42px,calc(22px + env(safe-area-inset-bottom)));
-    right:max(5%,32px,calc(env(safe-area-inset-right) + 16px));
-  }
-  .walking #visit .controls {width:min(48%,520px)}
-  .walking #visit .shortcuts button {padding-inline:3px}
+  .walking #visit header {top:calc(var(--pad-top) + 46px)}
 }
 @media (orientation:landscape) and (max-height:530px) {
-  .walking.intro #mapButton span {display:none}
   .walking #world {height:calc(100% - 34px)}
   .walking #visit {background:linear-gradient(#03072291,transparent 22%,transparent 70%,#080f22 89%)}
 }
-#retry3d {padding:0 18px;background:#101e35e8;border:1px solid #d3b279;border-radius:6px;margin:6px auto 0}
 #catChat {
   position:fixed;inset:auto 0 max(18px,env(safe-area-inset-bottom));margin:0 auto;
   width:min(94%,570px);padding:14px 13px;overscroll-behavior:contain;
@@ -850,14 +773,7 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
   #map #mapTitle {font-size:16px;margin-bottom:0}
   #map p {font-size:12px}
 }
-/* Keep both shortcut hit boxes inside the free span between the two circles. */
-@media (orientation:landscape) and (max-height:530px) {
-  .walking #visit .controls {
-    --edge:max(32px,5%,calc(env(safe-area-inset-left) + 16px),calc(env(safe-area-inset-right) + 16px));
-    width:min(48%,385px,calc(100% - 2 * (var(--edge) + 104px)));
-  }
-  .walking #visit .shortcuts button {font-size:clamp(13px,2.5vw,15px);letter-spacing:0}
-}
+/* Keep the map dialog and monument button within safe insets in short landscape. */
 @media (orientation:landscape) and (max-height:530px) {
   #map[open] {
     --side:max(env(safe-area-inset-left),env(safe-area-inset-right));
@@ -883,52 +799,102 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
   .castChat #guestWords,.castChat #line {font-size:14px;line-height:1.42}
 }
 
-/* One action at a time. Keep the original station buttons for flat mode. */
+/* 3D HUD layout: enlarged left stick, right-side #toSlips above #mapButton,
+   compact bottom-center #advance, and top-right #soundQuick. */
+.walking #visit {
+  --pad-bottom:max(16px,env(safe-area-inset-bottom));
+  --stick-pad:10px;
+  --stick-left:max(clamp(20px,6vw,34px),calc(env(safe-area-inset-left) + 16px));
+  --stick-size:clamp(112px,15.5svh,136px);
+  --map-size:clamp(64px,9svh,76px);
+  --map-edge:max(4%,env(safe-area-inset-right));
+  --tour-y:calc(var(--pad-bottom) + clamp(46px,6.2svh,54px) + 48px);
+  padding-bottom:var(--pad-bottom);
+  background:linear-gradient(#03072282,transparent 22%,transparent 77%,#080f22d9);
+}
 .walking #visit .stations button {display:none}
 .walking #visit .shortcuts:not(:has(button:not([hidden]))) {display:none}
-.walking #visit .shortcuts button {max-width:218px}
+.walking #visit .controls {width:min(92%,360px);margin-inline:auto}
+.walking #visit .shortcuts button {
+  flex:0 1 auto;width:min(100%,220px);max-width:220px;
+  min-height:clamp(46px,6.2svh,54px);
+  font-size:clamp(16px,min(4.8vw,2.3svh),20px);letter-spacing:.04em
+}
+.walking #visit #guide {margin-top:6px;font-size:clamp(12px,1.62svh,14px);line-height:1.45}
 .walking #guide:empty {display:none}
-/* Keep the same pad centre as a local action becomes available. */
-.walking #visit #tour {bottom:calc(var(--pad-bottom) + 34px)}
-/* Make room for the thumb during a route and on arrival, even with a second line. */
-.walking #visit .controls:has(.shortcuts button:not([hidden])) {
-  --clear:max(calc(50% - 109px),calc(var(--stick-left) + var(--stick-size) + 16px));
-  margin-inline-start:var(--clear);
-  width:min(218px,calc(100% - var(--clear) - max(16px,env(safe-area-inset-right))));
-}
-.walking #visit {background:linear-gradient(#03072282,transparent 22%,transparent 77%,#080f22d9)}
-@media (orientation:portrait) and (max-height:650px) {
-  .walking #world {height:calc(100% - 40px)}
-}
-@media (orientation:landscape) and (max-height:530px) {
-  .walking #visit #tour {bottom:calc(22px + var(--pad-bottom))}
-}
-
-/* A single non-blocking line, only on the first walk. */
 .walking.intro #visit #guide:not(:empty) {color:#ffebbb;text-shadow:0 1px 4px #05071a;white-space:nowrap;letter-spacing:0}
-@media (orientation:landscape) {
-  .walking.intro #visit .controls {width:90%}
-}
 
-/* Put the map and sound in the top row. The pad stays at thumb height. */
-.walking #visit {--map-edge:max(4%,env(safe-area-inset-right))}
-.walking #visit #tour {top:var(--pad-top);right:var(--map-edge);align-items:flex-end}
-/* Keep each icon light while reserving a full 44 px touch target. */
-.walking #visit :is(#mapButton,#soundQuick) {
+.walking #visit #tour {
+  --size:var(--stick-size);
+  top:auto;
+  bottom:var(--tour-y);
+  left:var(--stick-left);
+  right:var(--map-edge);
+  align-items:flex-end;
+}
+.walking #visit #stick {
+  width:var(--stick-size);
+  height:var(--stick-size);
+  border-radius:50%;border:1px solid #fff0cead;
+  background:#15253f40;color:#fff5dcde;
+  box-shadow:0 1px 4px #08142c40,inset 0 0 0 1px #0e1a2e33;
+  -webkit-touch-callout:none;
+}
+.walking #visit #stick::before {
+  content:"";position:absolute;inset:calc(-1 * var(--stick-pad));border-radius:50%;
+}
+.walking #visit #stick svg {filter:drop-shadow(0 1px 1px #101831aa)}
+.walking #visit #stick span {
+  width:44%;height:44%;
+  border:1px solid #fff9e9da;
+  background:linear-gradient(155deg,#fff8e4a8,#ffe1a866);
+  box-shadow:0 2px 5px #0d142f55,inset 0 1px 3px #ffffff52;
+}
+.walking #visit #stick:is(:active,.active,:has(span[style*="translate"])) {
+  border-color:#fff3cd;color:#fff4d6;background:#10233d52;
+}
+.walking #visit #stick:is(:active,.active,:has(span[style*="translate"])) span {
+  background:linear-gradient(155deg,#fff8e4e6,#ffe1a8c4);border-color:#fff8e9;
+}
+.walking #visit #stick > * {pointer-events:none}
+
+.walking #visit .tour-actions {
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px;
+  pointer-events:none;
+}
+.walking #visit #toSlips {
+  width:auto;min-width:116px;
+  max-width:min(176px,calc(100vw - var(--stick-left) - var(--stick-size) - var(--stick-pad) - var(--map-edge) - 16px));
+  min-height:46px;padding:0 14px;
+  font-size:clamp(14px,min(4vw,2.1svh),17px);letter-spacing:.04em;
+  white-space:nowrap;
+}
+.walking #visit #mapButton {
+  position:static;
+  width:var(--map-size);height:var(--map-size);min-width:var(--map-size);
+  padding:0;flex-direction:column;gap:2px;
+  font-size:clamp(11px,1.5svh,13px);line-height:1.15;
+  border:1px solid #ffe1a0de;border-radius:50%;
+  color:var(--gold);background:#09132ab0;
+  box-shadow:0 0 0 3px #10142366,inset 0 0 12px #141126;
+  outline-offset:2px;
+}
+.walking #visit #mapButton svg {width:1.75em;height:1.75em;stroke-width:1.8}
+
+/* Keep the audio icon light in the top-right row while reserving a 44 px target. */
+.walking #visit #soundQuick {
+  position:absolute;z-index:1;top:var(--pad-top);right:var(--map-edge);
   width:44px;height:44px;min-width:44px;padding:0;gap:0;
   font-size:0;color:#fff3d6;border:0;background:none;box-shadow:none;
-  outline-offset:-4px
+  outline-offset:-4px;
 }
-.walking #visit #mapButton {position:absolute;right:0;top:0}
-.walking #visit #soundQuick {right:calc(var(--map-edge) + 46px)}
-.walking #visit :is(#mapButton,#soundQuick)::before {
+.walking #visit #soundQuick::before {
   content:"";position:absolute;inset:6px;width:auto;height:auto;clip-path:none;
   border-radius:50%;border:1px solid #fff0cdba;background:#0c1933ad;
-  box-shadow:0 1px 3px #07132852;pointer-events:none
+  box-shadow:0 1px 3px #07132852;pointer-events:none;
 }
-.walking #visit :is(#soundQuick,#mapButton):active {transform:none}
-.walking #visit :is(#soundQuick,#mapButton):active::before {background:#55452fe0}
-.walking #visit #mapButton svg {position:relative;width:17px;height:17px;stroke-width:2.2}
+.walking #visit #soundQuick:active {transform:none}
+.walking #visit #soundQuick:active::before {background:#55452fe0}
 .walking #visit #soundQuick::after {
   content:"";position:relative;width:18px;height:18px;pointer-events:none;
   background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff3d6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3ZM16 9q2.5 3 0 6M19 6q5 6 0 12'/%3E%3C/svg%3E")
@@ -943,11 +909,51 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff3d6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3ZM18 6v8M18 18v.2'/%3E%3C/svg%3E")
 }
 .walking #visit #soundQuick[data-state=unsupported] {opacity:.68}
-.walking #visit #notice {bottom:calc(var(--size) + 8px)}
+.walking #visit #notice {bottom:calc(100% + 10px)}
+
 @media (orientation:portrait) and (max-width:759px) {
-  .walking #visit #stamps {width:calc(96% - var(--map-edge) - 150px);gap:3px}
-  .walking #visit #stamps > span {font-size:12px;padding-inline:1px;gap:2px;white-space:nowrap}
-  .walking #visit #stamps > span:first-child {flex:.72}
+  .walking #visit #stamps {width:min(304px,calc(96% - var(--map-edge) - 56px));gap:4px}
+  .walking #visit #stamps > span {font-size:12px;padding-inline:2px;gap:2px;white-space:nowrap}
+  .walking #visit #stamps > span:first-child {flex:.78}
+}
+@media (orientation:portrait) and (max-height:650px) {
+  .walking #visit {
+    --stick-size:98px;
+    --map-size:60px;
+    --tour-y:calc(var(--pad-bottom) + 46px + 46px);
+  }
+  .walking #world {height:calc(100% - 40px)}
+}
+@media (orientation:portrait) and (max-height:530px) {
+  .walking #visit {
+    --stick-size:88px;
+    --map-size:56px;
+    --tour-y:calc(var(--pad-bottom) + 44px + 44px);
+  }
+  .walking #visit .shortcuts button {min-height:44px}
+}
+@media (orientation:landscape) {
+  .walking #visit {
+    --stick-size:clamp(112px,15.5svh,136px);
+    --stick-left:max(clamp(32px,5vw,56px),calc(env(safe-area-inset-left) + 16px));
+    --map-size:clamp(60px,9svh,72px);
+    --map-edge:max(4%,28px,env(safe-area-inset-right));
+  }
+  .walking #visit #tour {bottom:max(28px,calc(var(--pad-bottom) + 12px))}
+  .walking #visit .controls {
+    width:min(44%,320px,calc(100% - 2 * (var(--stick-left) + var(--stick-size) + var(--stick-pad) + 12px)));
+  }
+}
+@media (orientation:landscape) and (max-height:530px) {
+  .walking #visit {
+    --stick-size:clamp(92px,24svh,108px);
+    --map-size:56px;
+  }
+  .walking #visit #tour {bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px))}
+  .walking #visit .tour-actions {gap:8px}
+  .walking #visit #toSlips {min-height:44px;font-size:clamp(13px,2.3vw,15px);padding:0 12px;letter-spacing:.02em}
+  .walking #visit .shortcuts button {min-height:44px;font-size:clamp(14px,2.5vw,16px);letter-spacing:0}
+  .walking #visit #guide {font-size:11px;line-height:1.25;margin-top:4px}
 }
 @media (orientation:landscape) and (max-height:530px) and (max-width:559px) {
   .walking.intro #visit header {left:calc(25% - 35px)}
@@ -957,37 +963,6 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
   #priest:has(#lastTicket:not([hidden])) .guestScene {height:clamp(80px,calc(100svh - 314px),132px)}
 }
 
-/* Keep the fallback controls available on short screens. */
-@media (max-height:554px) {
-  main:not(.walking) #visit:has(#modeNote:not([hidden])) {
-    min-height:100svh;
-    padding-top:max(calc(var(--seasonH) + 6px), env(safe-area-inset-top));
-    padding-bottom:max(6px, env(safe-area-inset-bottom))
-  }
-  main:not(.walking) #visit :is(#stamps,.stations,#guests,#soundQuick) {margin-top:6px}
-}
-@media (orientation:landscape) and (max-height:530px) and (min-width:420px) {
-  main[data-view=visit]:not(.walking):has(#modeNote:not([hidden])) {width:min(100%,760px)}
-  main:not(.walking) #visit:has(#modeNote:not([hidden])) {
-    display:grid;
-    grid-template-columns:minmax(145px,40%) minmax(0,1fr);
-    align-content:center;align-items:center;gap:7px 12px;
-    padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))
-  }
-  main:not(.walking) #visit .masthead {display:none}
-  main:not(.walking) #visit header {container-type:inline-size;width:100%;text-shadow:0 1px 3px #081229,0 0 10px #081229}
-  main:not(.walking) #visit #title {font-size:clamp(16px,10.8cqi,20px)}
-  main:not(.walking) #visit .controls {grid-column:1/-1;width:100%;margin:0}
-  main:not(.walking) #visit #guide:empty {display:none}
-  main:not(.walking) #visit :is(header,#modeNote,#retry3d,#soundQuick) {grid-column:1;justify-self:center;margin:0}
-  main:not(.walking) #visit #stamps {grid-area:1 / 2;width:100%;margin:0 auto;gap:5px}
-  main:not(.walking) #visit #stamps span {padding-inline:2px;letter-spacing:0}
-  main:not(.walking) #visit .stations {grid-area:2 / 2;margin:0}
-  main:not(.walking) #visit .stations button {width:auto;flex:1;padding-inline:3px}
-  main:not(.walking) #visit #guests {grid-area:3 / 2 / 5;width:100%;margin:0 auto}
-  main:not(.walking) #visit #guests button {padding-inline:1px;letter-spacing:0}
-  main:not(.walking) #visit #guests button::before {display:none}
-}
 /* Keep the close action in view when the countdown is visible. */
 @media (orientation:landscape) and (max-height:530px) and (min-width:420px) and (max-width:539px) {
   #wish[open] {width:95vw;padding:9px 10px 4px}

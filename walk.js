@@ -92,6 +92,7 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
   }
   function resetInput() {
     keys.clear(); look=drag=null; joyX=joyZ=0;
+    stick.classList.remove('active');
     stick.lastElementChild.style.transform='';
   }
   const hintKey='suien.double-apple-shrine.walk-hint.v1';
@@ -310,13 +311,13 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
         pausedResize=0;
         if(!ready || !active || !enabled || !paused() || document.hidden) return;
         try { renderer.resize(1); draw(); }
-        catch(error) { fallback(error); }
+        catch(error) { pauseRender(error); }
       });
     }
   }
   function tick(now) {
     try { renderFrame(now); }
-    catch(error) { fallback(error); }
+    catch(error) { pauseRender(error); }
   }
   function renderFrame(now) {
     if(!active || !ready || document.hidden || paused()) { raf=0; return; }
@@ -387,15 +388,27 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     if(reduced.matches) settledFrame=setTimeout(wake,300);
   }
   let rebuild=false;
-  function fallback(error) {
+  function suspendContext() {
+    rebuild=true;
+    ready=false;
+    sound.hush();
+    resetInput();
+    cancelRoute();
+    cancelAnimationFrame(raf); raf=0;
+    clearTimeout(settledFrame);
+    cancelAnimationFrame(pausedResize); pausedResize=0;
+  }
+  function pauseRender(error) {
     if(error) console.warn('境内の描画を一時停止しました。',error.message);
+    if(gl.isContextLost()) { suspendContext(); return; }
     if(!enabled) return;
+    rebuild=true;
     ready=enabled=false;
     sound.hush();
     setView(false);
     el('advance').hidden=el('toSlips').hidden=el('inspect').hidden=true;
     label('guide','');
-    document.dispatchEvent(new Event('shrine-fallback'));
+    document.dispatchEvent(new Event('shrine-retry'));
   }
   function retry() {
     if(gl.isContextLost()) return false;
@@ -432,7 +445,7 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
   }
 
   function stickInput(e) {
-    const b=stick.getBoundingClientRect(),r=b.width*.32;
+    const b=stick.getBoundingClientRect(),r=b.width*.31;
     const u=(e.clientX-b.x-b.width/2)/r, v=(e.clientY-b.y-b.height/2)/r;
     // Ignore a resting thumb and keep a continuous speed curve outside the dead zone.
     const length=Math.hypot(u,v);
@@ -445,12 +458,13 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
   stick.onpointerdown=e=>{
     if(!active || paused() || el('visit').inert || drag!==null || e.button!==0) return;
     if(!intro || !firstWalk) manual();
+    stick.classList.add('active');
     stickInput(e);
     drag=e.pointerId; stick.setPointerCapture(drag);
   };
   stick.onpointermove=e=>{ if(drag===e.pointerId) stickInput(e); };
   stick.onlostpointercapture=stick.onpointercancel=stick.onpointerup=e=>{
-    if(e.pointerId===drag) { drag=null; joyX=joyZ=0; stick.lastElementChild.style.transform=''; dirty=true; }
+    if(e.pointerId===drag) { drag=null; joyX=joyZ=0; stick.classList.remove('active'); stick.lastElementChild.style.transform=''; dirty=true; }
   };
   // Use the same world positions as the last rendered frame, including the
   // approaching cat. Project only on demand. No permanent marker or camera cut.
@@ -513,8 +527,9 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     const m=viewBasis(camera);
     const ray=i=>m[i]*x+m[i+1]*y+m[i+2];
     if(talkToCat(e)) return;
-    if(el('talk').classList.contains('nearby') && touchesPriest(camera,ray(0),ray(3),ray(6))) {
-      return el('talk').click();
+    if(touchesPriest(camera,ray(0),ray(3),ray(6))) {
+      if(el('talk').classList.contains('nearby')) return el('talk').click();
+      if(!moving() && distance(host)<13) return go('slips');
     }
     // Ray against the water plane and the bell/offerings at the front of the hall.
     if(!moving()) {
@@ -584,7 +599,7 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     map.showModal();
   };
   map.onclose=reveal;
-  el('talk').addEventListener('click',resetInput);
+  el('talk').addEventListener('click',()=>{resetInput();cancelRoute();});
   priest.addEventListener('close',reveal);
   el('guests').addEventListener('click',()=>{resetInput();cancelRoute();},true);
   guestChat.addEventListener('close',reveal);
@@ -594,7 +609,7 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
   wish.addEventListener('close',reveal);
   el('photo').onclick=()=>{
     try { renderer.resize(1); draw(); }
-    catch(error) { fallback(error); return; }
+    catch(error) { pauseRender(error); return; }
     canvas.toBlob(blob=>{
       if(!blob) { note('風景を保存できませんでした。'); return; }
       const a=document.createElement('a');
@@ -606,12 +621,11 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
   };
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();
-    rebuild=true;
-    fallback();
+    suspendContext();
   });
   canvas.addEventListener('webglcontextrestored',()=>{
     if(!gl.isContextLost()) document.dispatchEvent(new Event('shrine-restored'));
   });
   ready=true;
-  return {setView,reset,advance,bow,retry,newDay(){map.close();note('');wake();},refresh:wake,get enabled(){return enabled;}};
+  return {setView,reset,advance,bow,retry,newDay(){map.close();note('');wake();},refresh:wake,get enabled(){return enabled;},get ready(){return ready;}};
 }

@@ -14,7 +14,7 @@ const dialog = $('#sharing');
 const priest = $('#priest');
 const news = $('#news');
 
-// The high-resolution painting is for flat mode and the saved fortune.
+// The high-resolution painting is for the saved fortune.
 // Let the first walk load the actual grounds before requesting the print.
 function preparePaper() {
   const image=$('#art');
@@ -38,7 +38,7 @@ function sayAdam(text) {
 }
 function greetAdam() {
   if (sync() || wish.open || priest.open || !$('#ceremony').hidden) return;
-  preparePaper();
+  if ($('#result').hidden && !walk?.enabled) return;
   sayAdam(ticket ? 'また来たな。もう一度引くか？' : 'よく来たな。俺はアダムだ。\nおみくじ、引いていくか？');
   $('#drawAtAdam').textContent = ticket ? 'もう一度引く' : 'おみくじを引く';
   $('#lastTicket').hidden = !ticket || !$('#result').hidden;
@@ -100,11 +100,11 @@ function cancelBow() {
 }
 $('#wishButton').onclick = () => {
   if ($('#visit').hidden || $('#visit').inert || sync() || wish.open || priest.open) return;
-  if (walk?.enabled && !$('#wishButton').classList.contains('nearby')) return;
+  if (!walk?.enabled || !$('#wishButton').classList.contains('nearby')) return;
   $('#visit').inert = true;
   $('#visit').classList.add('bowing');
   $('#guide').textContent = '手を合わせて、一礼。';
-  if (walk?.enabled) walk.bow();
+  walk.bow();
   sound.coin(false);
   const today = day;
   bowTimer = setTimeout(() => {
@@ -132,14 +132,14 @@ wish.addEventListener('close', () => {
   if (!$('#visit').hidden) {
     updateStamps($('#visit'));
     $('#guide').textContent = '';
-    const focusTarget=walk?.enabled ? ($('#advance').hidden ? $('#mapButton') : $('#advance')) : $('#wishButton');
-    focusTarget.focus({preventScroll:true});
+    const focusTarget = walk?.enabled ? ($('#advance').hidden ? $('#mapButton') : $('#advance')) : retry3d;
+    if (focusTarget && !focusTarget.hidden) focusTarget.focus({preventScroll:true});
   }
 });
 
 function atCounter() {
   if (sync() || !$('#ceremony').hidden || wish.open) return;
-  if ($('#result').hidden && walk?.enabled && !$('#talk').classList.contains('nearby')) return;
+  if ($('#result').hidden && (!walk?.enabled || !$('#talk').classList.contains('nearby'))) return;
   priest.close();
   beginDraw();
 }
@@ -444,7 +444,8 @@ function sync() {
       return false;
     }
     visit();
-    moveFocus(walk?.enabled ? $('#mapButton') : $('#wishButton'));
+    const target = walk?.enabled ? $('#mapButton') : retry3d;
+    if (target && !target.hidden) moveFocus(target);
   }
   return changed;
 }
@@ -466,7 +467,8 @@ $('#back').onclick = () => {
   if (sync()) return;
   clearImage();
   visit();
-  moveFocus(walk?.enabled ? $('#mapButton') : $('#wishButton'));
+  const target = walk?.enabled ? $('#mapButton') : retry3d;
+  if (target && !target.hidden) moveFocus(target);
 };
 for (const link of downloads) {
   link.onclick = event => {
@@ -559,7 +561,7 @@ if (!retry3d) {
   retry3d.id = 'retry3d';
   retry3d.hidden = true;
   retry3d.textContent = '3Dを再試行';
-  $('#modeNote').after(retry3d);
+  $('#visit header').after(retry3d);
 }
 const face=$('#portrait');
 if (face) {
@@ -569,22 +571,25 @@ if (face) {
   updateFace();
 }
 let starting=false, attempts=0, moduleFailed=false;
-function simpleVisit(message) {
-  preparePaper();
+function offerRetry(reload=false) {
   $('main').classList.remove('arriving');
-  $('#modeNote').textContent = message;
-  $('#modeNote').hidden = retry3d.hidden = false;
+  retry3d.hidden = false;
+  if (reload) {
+    retry3d.textContent = '再読み込みして3Dを試す';
+    retry3d.onclick = () => location.reload();
+  } else {
+    retry3d.textContent = '3Dを再試行';
+    retry3d.onclick = () => whenFree(startWalk);
+  }
 }
 function walkedIn() {
   $('main').classList.remove('arriving');
-  $('#modeNote').hidden = retry3d.hidden = true;
-  $('#modeNote').textContent = '';
+  retry3d.hidden = true;
 }
-document.addEventListener('shrine-fallback', () => {
-  // Keep a prayer, a conversation or an active draw intact during a GPU reset.
-  simpleVisit('3Dを中断しました。平面で続けられます。');
+document.addEventListener('shrine-retry', () => {
+  offerRetry(false);
 });
-setupGuests(() => !$('#visit').hidden && !$('#visit').inert && !sync());
+setupGuests(() => !$('#visit').hidden && !$('#visit').inert && !!walk?.enabled && !sync());
 if (!sync()) visit();
 
 function withinTime(task, ms) {
@@ -594,7 +599,7 @@ function withinTime(task, ms) {
   })]).finally(() => clearTimeout(timeout));
 }
 
-// Never switch modes mid-prayer or while using a flat-mode conversation.
+// Wait until an active prayer or dialog finishes before rebuilding 3D.
 function whenFree(resume) {
   if (!$('#visit').inert && !document.querySelector('dialog[open]')) return resume();
   const observer=new MutationObserver(() => {
@@ -606,13 +611,13 @@ function whenFree(resume) {
 }
 
 async function startWalk() {
-  if (starting || walk?.enabled) return;
+  if (starting || (walk?.enabled && walk?.ready)) return;
   if (!$('#catChat')) {
-    simpleVisit('更新中です。平面で続けられます。');
-    retry3d.onclick = () => location.reload();
+    offerRetry(true);
     return;
   }
   starting=retry3d.disabled=true;
+  let needReload=false;
   try {
     if (walk) {
       if (!walk.retry) { location.reload(); return; }
@@ -629,15 +634,11 @@ async function startWalk() {
         withinTime(module,10000).catch(error => {
           // Some engines cache a failed nested module for this document.
           // Only a deliberate tap can reload; never interrupt a visit.
-          if (moduleFailed) {
-            retry3d.textContent='再読み込みして3Dを試す';
-            retry3d.onclick=()=>location.reload();
-          }
+          if (moduleFailed) needReload=true;
           moduleFailed=true;
           throw error;
         }), withinTime(assets,1400).catch(() => {})
       ]);
-      // A flat-mode conversation may have opened during a network retry.
       if ($('#visit').inert || document.querySelector('dialog[open]')) {
         await new Promise(whenFree);
       }
@@ -653,7 +654,7 @@ async function startWalk() {
   } finally {
     starting=retry3d.disabled=false;
   }
-  simpleVisit('平面の境内で参拝できます。');
+  offerRetry(needReload);
 }
 
 retry3d.onclick=()=>whenFree(startWalk);

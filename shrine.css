@@ -93,6 +93,7 @@ main {
   inset: 0;
   background: linear-gradient(transparent 64%, #080f22aa 72%, var(--navy) 85%);
 }
+main:not([data-view="result"]) #art { display: none }
 main[data-view="result"] #art { opacity: .35; transform: scale(-1.15, 1.15) }
 #visit {
   min-height: max(554px, 100svh);
@@ -358,7 +359,7 @@ dialog textarea { width: 100%; margin: 14px 0; font: 16px/1.5 system-ui; padding
   padding-right: .55em;
   border-right: 1px solid #e2bd7999;
 }
-.walking #talk:not(.nearby) { display: none }
+#talk:not(.nearby) { display: none }
 .walking #talk {
   position: absolute;
   margin: 0;
@@ -526,7 +527,7 @@ main[data-view=promo] { width:min(100%,max(610px,105svh),994px) }
 }
 /* Keep the keepsake and its buttons in front. No WebGL loop behind the result. */
 #appleRain { display: none; position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none }
-main.apples[data-view="result"] #appleRain, main.apples:not(.walking)[data-view="visit"] #appleRain { display: block }
+main.apples[data-view="result"] #appleRain { display: block }
 #appleRain i {
   --skin: #e62c37; --dark: #8f0f23;
   position: absolute; top: -22px; left: var(--x);
