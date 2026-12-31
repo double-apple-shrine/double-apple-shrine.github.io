@@ -175,6 +175,12 @@ export function buildHall(g) {
     for (const axis of [0,1]) {
       const slope = (...args) => hip(axis, s, ...args);
       const count = axis ? 12 : (s>0 ? 26 : 12);
+      // One continuous snow profile shared by the lip and all roof faces.
+      const mantle=(u,t)=>{
+        const [x,y,z]=slope(u,.025+.975*t,.123);
+        const drift=.046+.032*Math.sin(2.78*x+.67*z)+.016*Math.cos(6.47*z-7.35*x);
+        return [x,y+(1-t)*drift,z];
+      };
       surface((p,v)=>{
         const [x,y,z] = slope(2*p-1,0,-.214);
         return v ? [x,y,z] : [x*.911,3.916,ridgeZ+(z-ridgeZ)*.72];
@@ -188,9 +194,9 @@ export function buildHall(g) {
       for (let row=0; row<6; row++) {
         const pointEnd=axis && row===5;
         surface((p,v)=>slope(2*p-1,(row+v)/6,.077),count, '#7182a1', 0, pointEnd);
-        surface((p,v)=>slope(2*p-1,.025+.975*(row+v)/6,.123),count, snow, 5, pointEnd);
+        surface((p,v)=>mantle(2*p-1,(row+v)/6),count, snow, 5, pointEnd);
       }
-      surface((p,v)=>slope(2*p-1,.025,v?.123:.077),count,'#bfd2ec',5);
+      surface((p,v)=>v?mantle(2*p-1,0):slope(2*p-1,.025,.077),count,'#bfd2ec',5);
       if (s===1 || axis) {
         for (let i=0; i<count; i++) {
           const u = (i+.5)*2/count-1;
@@ -259,7 +265,8 @@ export function buildHall(g) {
   }
   function arch(p,dy,z) {
     const u=p*2-1;
-    return [u*2.373, curve(u)+dy, z];
+    const drift=dy>.04 ? .048+.031*Math.cos(7.78*u+.81)+.022*Math.cos(22.07*u-.32) : 0;
+    return [u*2.373,curve(u)+dy+drift,z];
   }
   // 地垂木と妻の鏡板
   surface((p,v)=>v ? arch(p,-.253,-6.267) : [(2*p-1)*2.373,3.547,-6.267],28,wood,1);
@@ -345,7 +352,7 @@ export function buildHall(g) {
     diamond(s*.94,3.928,-6,.071,.096,gold);
     diamond(s*.94,3.928,-5.996,.035,.054,lacquer);
   }
-  g.sign('双亜布留神社',0,3.929,-5.997,1.691,.366,'#ffdf8c');
+  g.sign('双亜布留神社',0,3.929,-5.997,1.753,.357,'#fff3c2');
 
   // Layered diamond and flower ornaments, separate from the sign glyphs.
   for(const s of sides) {
@@ -391,7 +398,7 @@ export function buildHall(g) {
     const x=s*2.088,z=-6.448;
     g.cyl(x,3.311,z,.02,.02,.411,dark,3,6);
     paperLamp(g,x,2.767,z,.219,.674,'#ffcd72');
-    g.light(x,2.77,z+.141,3.13,.91);
+    g.light(x,2.77,z+.141,3.13,.91,s>0 ? .8 : 1.09);
     g.box(s*1.969,.677,-6.372,.586,.141,.59,wood,1);
     g.box(s*1.969,.758,-6.372,.615,.037,.601,snow,5);
     kadomatsu(g,s*1.969,.782,-6.372);

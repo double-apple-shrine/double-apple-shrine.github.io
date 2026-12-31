@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 620 339" role="img" aria-label="水煙VS（シーシャ バーサス）">
+<title>水煙VS（シーシャ バーサス）</title>
+<desc>A案。水・煙・V・Sと読みを図形で組んだタイトルロゴ。</desc>
+<defs>
+<path id="k0" d="M6 0L24 5L21 14L3 9ZM2 13L20 18L17 27L0 22ZM3 32C23 31 31 22 36 6L46 12C39 33 28 40 6 43Z"/>
+<path id="k1" d="M0 17H44V27H0Z"/>
+<path id="k2" d="M10 9L20 7L22 15L42 12L44 17Q42 28 32 35L26 28Q31 25 32 22L24 24L28 42L18 44L14 25L2 27L0 18L12 17Z"/>
+<path id="k3" d="M0 35Q10 24 11 6L22 8Q20 30 10 41ZM24 9L32 6L35 13H38Q44 24 46 37L35 41Q32 23 24 9ZM33 1L39 0L42 10L36 11ZM42 0L48 -1L51 9L45 10Z"/>
+<path id="k4" d="M1 9H9V1H19V9H29V0H40V9H47V19H40Q40 37 19 43L12 35Q29 32 29 19H19V29H9V19H1Z"/>
+<path id="k5" d="M4 3H42Q40 15 33 25L47 35L39 43L26 32Q17 40 6 43L0 34Q21 28 27 13H4Z"/><g id="reading-left"><use xlink:href="#k0" x="0"/><use xlink:href="#k1" x="53"/><use xlink:href="#k0" x="106"/><use xlink:href="#k2" x="159"/></g><g id="reading-right"><use xlink:href="#k3" x="0"/><use xlink:href="#k1" x="57"/><use xlink:href="#k4" x="108"/><use xlink:href="#k5" x="161"/></g>
+
+<!-- 水。縦鉤、横からの左払い、右上の払い、右下の払い -->
+<g id="sui">
+ <path d="M68 65L99 61V199Q99 228 67 228L42 228L34 201H61Q68 201 68 195Z"/>
+ <path d="M8 106L51 102L61 110C57 152 37 188 5 208L-1 179C14 168 26 150 30 130L5 133Z"/>
+ <path d="M86 131Q115 109 123 77L145 88Q132 128 98 146Z"/>
+ <path d="M91 103Q112 158 144 176L130 204Q105 188 89 146Z"/>
+</g>
+<!-- 煙。火偏の左右の点と、垔の三つの窓 -->
+<g id="en">
+ <path d="M151 105L167 97L172 128L155 138Z M179 68L204 64V119L217 89L225 107L211 134L204 129L202 144Q209 164 228 177L216 201L194 175Q186 205 156 225L147 205Q179 177 179 122Z"/>
+ <path fill-rule="evenodd" d="M225 69L329 65L326 86L301 87V99L324 98V159L229 163V102L253 101V89L225 90Z M272 88V101L282 100V88Z M246 120V143L258 142V119Z M271 119V142L283 141V118Z M296 118V141L308 140V117Z"/>
+ <path d="M262 155L289 154V169L319 168L317 187L289 188V200L328 198L324 221L216 225L222 203L262 202V189L232 190V170L262 169Z"/>
+</g>
+<path id="v" d="M335 78L390 65L384 151L441 61L489 56L371 244L351 249L344 97Z"/>
+<path id="s" d="M563 68L550 116Q524 100 498 110C482 116 486 123 510 128C554 138 563 160 537 191Q501 232 415 218L432 171Q464 190 498 179C511 172 508 167 484 161Q420 147 456 98Q488 57 563 68Z"/>
+<g id="kanji"><use xlink:href="#sui" /><use xlink:href="#en" /></g>
+<g id="latin"><use xlink:href="#v" /><use xlink:href="#s" /></g>
+<g id="full"><use xlink:href="#kanji" /><use xlink:href="#latin" /></g>
+<linearGradient id="chrome" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="4" y2="229"><stop offset="0%" stop-color="#dac9ff"/><stop offset="19%" stop-color="#ffffff"/><stop offset="51%" stop-color="#f9faff"/><stop offset="51.2%" stop-color="#b098ff"/><stop offset="69%" stop-color="#cebaff"/><stop offset="100%" stop-color="#fffbff"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="44%" stop-color="#e5dcff"/><stop offset="65%" stop-color="#9672ee"/><stop offset="100%" stop-color="#f5eaff"/></linearGradient>
+<linearGradient id="blaze" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="18" y2="240"><stop offset="0%" stop-color="#fffbac"/><stop offset="32%" stop-color="#ffe335"/><stop offset="46%" stop-color="#ffce28"/><stop offset="46.1%" stop-color="#ff9618"/><stop offset="83%" stop-color="#ff572a"/><stop offset="100%" stop-color="#ff2a63"/></linearGradient>
+<linearGradient id="ruby" x2="1" y2="0"><stop offset="0%" stop-color="#ff28a3"/><stop offset="70%" stop-color="#ff3d66"/><stop offset="100%" stop-color="#ff8321"/></linearGradient>
+<linearGradient id="label" x2="1" y2="0"><stop offset="0%" stop-color="#31115c"/><stop offset="48%" stop-color="#5528a9"/><stop offset="52%" stop-color="#642147"/><stop offset="100%" stop-color="#371335"/></linearGradient>
+
+</defs>
+<g transform="matrix(1 -.103 -.143 1 48 69)" stroke-linejoin="round">
+ <!-- 独立した稲妻の下線 -->
+ <path fill="#15072f" d="M27 114L57 51L531 28L524 76L545 171L422 224L333 242L105 232L24 206L83 177Z"/>
+ <path fill="url(#ruby)" d="M-5 262L257 219L223 233L464 214L548 188L467 231L519 216L380 248L314 231L80 264L127 246Z"/>
+ <path fill="#ffe2e5" d="M22 257L206 225L175 236ZM400 242L510 218L466 232Z"/>
+ <use xlink:href="#full" fill="#130721" stroke="#b689ff" stroke-width="27" transform="translate(-1 7)"/>
+ <use xlink:href="#full" fill="#130721" stroke="#180b32" stroke-width="22" transform="translate(-1 7)"/>
+ <use xlink:href="#full" fill="#160928" stroke="#160928" stroke-width="17" transform="translate(0 0)"/>
+ <use xlink:href="#kanji" fill="#6338ce" stroke="#6338ce" stroke-width="3" transform="translate(0 7)"/>
+ <use xlink:href="#kanji" fill="url(#chrome)" stroke="url(#edge)" stroke-width="1.75" transform="translate(0 0)"/>
+ <use xlink:href="#kanji" fill="url(#chrome)"/>
+ <use xlink:href="#latin" fill="#1a0b31" stroke="#1a0b31" stroke-width="15" transform="translate(0 0)"/>
+ <use xlink:href="#latin" fill="#b51754" stroke="#aa163d" stroke-width="3" transform="translate(0 7)"/>
+ <use xlink:href="#s" fill="url(#blaze)" stroke="#ffdf68" stroke-width="2" transform="translate(0 0)"/>
+ <use xlink:href="#v" fill="#1a0b31" stroke="#1a0b31" stroke-width="13" transform="translate(0 0)"/>
+ <use xlink:href="#v" fill="#b51754" stroke="#aa163d" stroke-width="2" transform="translate(0 6)"/>
+ <use xlink:href="#v" fill="url(#blaze)" stroke="#ffdf68" stroke-width="2" transform="translate(0 0)"/>
+ <path fill="#fffcd8" d="M340 79L385 70L352 82L356 169L349 93Z M439 73L475 61L457 74L399 154Z M483 87Q503 67 556 71L532 76Q506 74 483 87Z M493 129Q531 133 541 150L525 141Z M439 208Q509 215 538 177Q510 221 439 208Z"/>
+ <path fill="#fff" d="M61 220L84 215L93 206Q90 222 61 220ZM12 110L47 106L14 115ZM232 72L313 70L232 76ZM238 206L313 204L258 210Z"/>
+ <!-- ルビ -->
+ <path fill="#170b32" stroke="#160829" stroke-width="7" d="M25 1H562L529 55H-4Z"/>
+ <path fill="url(#label)" d="M27 1H560L528 52H-2Z"/>
+ <path fill="#d6bfff" d="M-5 55L26 0H251L230 4H29L12 37Z"/>
+ <path fill="#ffad42" d="M303 1H562L530 54L536 33L552 5H341Z"/>
+ <path fill="#ffc635" d="M282 1L305 -4L282 22L298 18L260 59L273 31L257 34Z"/>
+ <path fill="#fff7d6" d="M283 3L300 -2L276 24Z"/>
+ <use xlink:href="#reading-left" transform="translate(38 8) scale(1.02 .9)" fill="#fff"/>
+ <use xlink:href="#reading-right" transform="translate(310 8) scale(1.01 .9)" fill="#ffe06c"/>
+</g>
+</svg>

@@ -7,26 +7,35 @@
   <title>双亜布留神社（ダブルアップル神社） シーシャおみくじ付き｜水煙前線 -EN:CODE-</title>
   <meta name="description" content="水煙前線の双亜布留神社（ダブルアップル神社）でオンライン初詣。拝殿で参拝、神主アダムのもとでおみくじを。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="shrine.css?v=4386b5b5ffe4">
-  <link rel="stylesheet" href="walk.css?v=8cb49d101bc7">
+  <link rel="stylesheet" href="shrine.css?v=ddd2dedf1fd1">
+  <link rel="stylesheet" href="walk.css?v=4be4fe38e3a4">
   <script type="importmap">
   {
     "imports": {
       "./card.js": "./card.js?v=92f4ff1f906b",
-      "./cats.js": "./cats.js?v=3d0e0c549bce",
-      "./fortunes.js": "./fortunes.js?v=7fc9965b1d21",
-      "./grounds.js": "./grounds.js?v=04530ce925ab",
-      "./hall.js": "./hall.js?v=34a8aa5594a4",
-      "./mesh.js": "./mesh.js?v=d35751758fba",
-      "./renderer.js": "./renderer.js?v=e544b5d83107",
-      "./ritual.js": "./ritual.js?v=f19386d85b6e",
-      "./shaders.js": "./shaders.js?v=5c8e06fdeac1",
-      "./visitors.js": "./visitors.js?v=5e55d1ebc83c",
-      "./walk.js": "./walk.js?v=176bfc23d61c"
+      "./cats.js": "./cats.js?v=34be0f3168d2",
+      "./fortunes.js": "./fortunes.js?v=4941c97a1eb4",
+      "./gestures.js": "./gestures.js?v=c78b89b175ba",
+      "./gold.js": "./gold.js?v=e8d0bc26ff44",
+      "./grounds.js": "./grounds.js?v=08d0368e27a3",
+      "./hall.js": "./hall.js?v=19895cdd6897",
+      "./hunt.js": "./hunt.js?v=9cfd5e610ec7",
+      "./joinery.js": "./joinery.js?v=27bb87341d3d",
+      "./lacquer.js": "./lacquer.js?v=968cc9527802",
+      "./mesh.js": "./mesh.js?v=daa0d142e8bc",
+      "./priest.js": "./priest.js?v=b35d728026c9",
+      "./renderer.js": "./renderer.js?v=63a1218d319f",
+      "./ritual.js": "./ritual.js?v=375c1fecf8eb",
+      "./shaders.js": "./shaders.js?v=af34dc12a51d",
+      "./shisha.js": "./shisha.js?v=945521406097",
+      "./snowplay.js": "./snowplay.js?v=c61b478ce8f6",
+      "./visitors.js": "./visitors.js?v=c15bafe593cc",
+      "./walk.js": "./walk.js?v=7217effb425f",
+      "./winterDetails.js": "./winterDetails.js?v=c2a2e70beaed"
     }
   }
   </script>
-  <script type="module" src="shrine.js?v=0dfff1fb3c62"></script>
+  <script type="module" src="shrine.js?v=c9628770990e"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -58,6 +67,47 @@
     </div>
     <button type="button" id="skipYear">閉じる ×</button>
   </section>
+  <template id="dawnTemplate">
+    <div class="dawn">
+      <div class="sunDisc">
+        <svg viewBox="-80 -80 160 160" aria-hidden="true">
+          <defs>
+            <radialGradient id="dawnLight" cy=".35" r=".65">
+              <stop stop-color="#ffffed"/><stop offset=".62" stop-color="#ffe688"/>
+              <stop offset=".9" stop-color="#ffab29"/><stop offset="1" stop-color="#e95019"/>
+            </radialGradient>
+            <radialGradient id="dawnGreen" cx=".27" cy=".21" r=".84">
+              <stop stop-color="#f6ffac"/><stop offset=".46" stop-color="#a7d73b"/><stop offset="1" stop-color="#328021"/>
+            </radialGradient>
+            <radialGradient id="dawnRed" cx=".29" cy=".19" r=".85">
+              <stop stop-color="#ffbe6e"/><stop offset=".42" stop-color="#fb4931"/><stop offset="1" stop-color="#ad1123"/>
+            </radialGradient>
+            <path id="dawnFruit" d="M0-17C-39-36-33 22-10 24Q0 21 9 24C31 25 40-34 0-17Z" stroke="#fff2ae" stroke-width="1.8"/>
+            <g id="dawnPair" stroke="none">
+              <g transform="translate(-25 6) rotate(-9)">
+                <use href="#dawnFruit" fill="url(#dawnGreen)"/>
+                <path d="M0-17Q1-24-5-31" stroke="#763815" stroke-width="4" fill="none"/>
+                <path d="M1-18Q1-37 23-34Q20-19 1-18" fill="#589526"/>
+                <ellipse cx="-15" cy="-7" rx="4" ry="6" fill="#fff" opacity=".82"/>
+              </g>
+              <g transform="translate(25 6) rotate(9)">
+                <use href="#dawnFruit" fill="url(#dawnRed)"/>
+                <path d="M0-17Q-2-26 6-32" stroke="#763815" stroke-width="4" fill="none"/>
+                <path d="M-1-18Q-1-36-24-33Q-20-19-1-18" fill="#82b42c"/>
+                <ellipse cx="-15" cy="-7" rx="4" ry="6" fill="#fff" opacity=".82"/>
+              </g>
+            </g>
+          </defs>
+          <circle r="71" fill="url(#dawnLight)" stroke="#fff9cc" stroke-width="3"/>
+          <circle r="77" fill="none" stroke="#ffd375" stroke-width="1.5"/>
+          <circle r="66" fill="none" stroke="#fff8ba" stroke-width="2" stroke-dasharray="1 5"/>
+          <use href="#dawnPair" transform="scale(1.1)"/>
+          <path fill="#fffddd" stroke="none" d="M0-48 3-40 11-37 3-34 0-26-3-34-11-37-3-40ZM0 34 2 40 8 42 2 44 0 50-2 44-8 42-2 40Z"/>
+        </svg>
+      </div>
+      <div class="dawnText"><span>何かが起こった……！</span><strong>ダブルアップルの日の出</strong></div>
+    </div>
+  </template>
   <main class="arriving">
     <div class="scene">
       <picture>
@@ -66,7 +116,7 @@
       </picture>
       <img id="art" data-paper="shrine.webp" alt="雪の夜、朱の鳥居の奥に灯る社殿。手前のりんごは左が緑、右が赤。">
     </div>
-    <canvas id="world" aria-label="双亜布留神社（ダブルアップル神社）の境内。横ドラッグを繰り返して360°見回し、地面をタップして移動できます。拝殿の賽銭箱で参拝ができます。猫をタップするか、猫の近くでCキーを押すと話せます。" hidden></canvas>
+    <canvas id="world" aria-label="双亜布留神社（ダブルアップル神社）の境内。横ドラッグを繰り返して360°見回し、地面をタップして移動できます。拝殿の賽銭箱で参拝ができます。音がオンのとき、猫をタップするか近くでCキーを押すと鳴きます。金のりんごは全部で7個。近くでタップするか、Gキーで拾えます。" hidden></canvas>
     <section id="visit" aria-labelledby="title">
       <header>
         <p class="brand masthead">水煙前線
@@ -82,9 +132,23 @@
       </header>
       <button type="button" id="retry3d" hidden>3Dを再試行</button>
       <div id="gesture" aria-hidden="true"><svg><use href="#bow"/></svg></div>
-      <div id="stamps" aria-label="今日のスタンプ" role="group" aria-live="polite">
+      <div id="stamps" aria-label="境内の記録" role="group" aria-live="polite">
         <span id="wishStamp">参拝<b>未</b></span>
         <span id="lotStamp">おみくじ<b>未</b></span>
+        <span id="goldStamp">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <defs>
+              <linearGradient id="appleGilt" x2="0" y2="1">
+                <stop stop-color="#ffdf65"/><stop offset=".38" stop-color="#fff086"/>
+                <stop offset=".7" stop-color="#ffa908"/><stop offset="1" stop-color="#ffd94c"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#appleGilt)" stroke="#855107" stroke-width="1.35" stroke-linejoin="round" paint-order="stroke" d="M12 8C8 5 2 7 2 13c0 4 3 10 7 10l3-1 3 1c4 0 7-6 7-10 0-6-6-8-10-5Zm0-2c0-4 4-5 7-5-1 4-3 5-7 5Z"/>
+            <path fill="none" d="M6 14q0-3 3-4" stroke="#fff6d3" stroke-linecap="round" stroke-width="1.6"/>
+          </svg>
+          <span>金のりんご</span><b>0/7</b>
+        </span>
+        <small id="miracleHint">すべて達成すると、奇跡が起こる</small>
       </div>
       <div class="stations">
       <button id="wishButton" type="button" aria-haspopup="dialog"><span>賽銭箱</span>参拝する</button>
@@ -126,16 +190,16 @@
         <div class="games">
           <div class="duel">
             <div class="headline">
-              <img class="logo" data-src="assets/vs/logo.svg" alt="水煙VS（シーシャバーサス）">
+              <img class="logo" data-src="assets/cm/vs-logo.svg" alt="水煙VS（シーシャバーサス）">
               <p>シーシャバトルゲーム</p>
             </div>
             <div class="cut">
-              <img class="shot" data-src="assets/cm/stage.webp" width="240" height="519" alt="水煙VSのステージ選択。４人の店主から挑む店を選ぶ">
-              <img class="shot" data-src="assets/cm/opening.webp" width="252" height="504" alt="対戦開始、はじめ対なる">
+              <img class="shot" data-src="assets/cm/choose.webp" width="264" height="572" alt="対戦相手のなるを選択">
+              <img class="shot" data-src="assets/cm/blending.webp" width="264" height="572" alt="配合開始。対戦用のフレーバーを選ぶ">
             </div>
             <div class="cut">
-              <img class="shot" data-src="assets/cm/mix.webp" width="240" height="519" alt="フレーバーを選んで葉を12g量った配合画面">
-              <img class="shot" data-src="assets/cm/pull.webp" width="240" height="519" alt="はじめが温度を見ながら吸い出す">
+              <img class="shot" data-src="assets/cm/coals.webp" width="264" height="572" alt="炭焼きで100点を獲得">
+              <img class="shot" data-src="assets/cm/triumph.webp" width="264" height="572" alt="はじめがなるに3対0で完全勝利">
             </div>
           </div>
           <div class="adventure">
@@ -143,13 +207,10 @@
               <img class="logo" data-src="promo.webp" alt="水煙前線 -EN:CODE-">
               <p>シーシャバトルRPG</p>
             </div>
-            <div class="cut town">
-              <img class="shot" data-src="assets/cm/city-day.webp" width="240" height="519" alt="水煙前線の街、橙須で行き先を選ぶマップ">
-              <img class="shot" data-src="assets/cm/minto-cheki.webp" width="288" height="432" alt="約束のチェキ。ピースをするみんと">
-            </div>
-            <div class="cut finals">
-              <img class="shot" data-src="assets/cm/contest.webp" width="512" height="288" alt="大会で４人が一斉にシーシャを作る">
-              <img class="shot" data-src="assets/cm/watch.webp" width="288" height="432" alt="客席の最後列でペンを止め、試合を見守るつむぎの横顔">
+            <div class="cut scenes">
+              <img class="shot" data-src="assets/cm/osu-day.webp" width="264" height="572" alt="昼の橙須でなるの店を選ぶ">
+              <img class="shot" data-src="assets/cm/melty.webp" width="264" height="572" alt="あげはとMELTY PUFFで話す">
+              <img class="shot" data-src="assets/cm/yuzugaya-night.webp" width="264" height="572" alt="夜の柚ヶ谷で「湯処 柚の庭」を選ぶ">
             </div>
           </div>
         </div>
@@ -219,7 +280,7 @@
   </main>
   <dialog id="map" aria-labelledby="mapTitle">
     <h2 id="mapTitle" class="brand">境内図</h2>
-    <p>行き先を選んで移動　・　▲ 現在地</p>
+    <p>行き先を選んで移動　・　▲ 現在地<br><span id="goldHint"></span></p>
     <div id="plan">
       <svg viewBox="0 0 320 338" preserveAspectRatio="none" aria-hidden="true">
         <path d="M160 12V320 M50 40V139H270V42M50 94H270M50 139L160 184L270 139" fill="none" stroke="#bd995e" stroke-width="5"/>
@@ -227,25 +288,13 @@
       </svg>
       <i id="here" aria-hidden="true"></i>
     </div>
-    <p id="tips">左の輪か地面タップで移動。猫をタップで会話。<br>キーボードは WASD で移動、矢印で見回す。C で猫と話す。</p>
+    <p id="tips">左の輪か地面タップで移動。<br>キーボードは WASD で移動、矢印で見回す。</p>
     <div id="options">
       <button id="photo" type="button"><svg aria-hidden="true"><use href="#save"/></svg>風景を保存</button>
       <button id="sound" type="button" aria-label="境内の音楽と効果音、猫の鳴き声" aria-pressed="false">音 なし</button>
     </div>
     <p id="soundHint" role="status"></p>
     <form method="dialog"><button class="plain">閉じる</button></form>
-  </dialog>
-  <dialog id="catChat" aria-labelledby="catName" aria-describedby="catLine">
-    <div class="catFace" aria-hidden="true">
-      <svg viewBox="0 0 56 56">
-        <path fill="#ffedc6" d="M8 22 9 6 22 15Q28 13 34 15L47 6 48 22Q53 32 47 40C39 51 17 51 9 40Q3 32 8 22"/>
-        <path fill="#c85437" d="M8 22 9 6 22 15 28 15Q23 27 7 26"/>
-        <path fill="#76945a" d="M34 15 47 6 48 22Q39 23 34 15"/>
-        <path stroke="#4a2332" d="M15 30q4-6 8 0m10 0q4-6 8 0M24 35q2 4 4 0 2 4 4 0M4 35l9-1m-8 6 8-3m39-2-9-1m8 6-8-3"/>
-      </svg>
-    </div>
-    <div><h2 id="catName">りんご猫</h2><p id="catLine"></p></div>
-    <form method="dialog"><button type="submit" autofocus>閉じる</button></form>
   </dialog>
   <dialog class="castChat" id="guestChat" aria-labelledby="guestName" aria-describedby="guestWords">
     <div class="guestScene" aria-hidden="true">
@@ -274,9 +323,22 @@
       <h2 id="priestTitle"><span>神主</span>アダム</h2>
       <p id="line" aria-live="polite"></p>
       <button id="drawAtAdam" type="button" class="primary">おみくじを引く</button>
-      <button id="smallTalk" type="button" class="plain" aria-controls="line">雑談する</button>
+      <div class="adamOptions">
+        <button id="smallTalk" type="button" class="plain" aria-controls="line">雑談する</button>
+        <button id="askSeal" hidden type="button" class="plain" aria-controls="sealView">御朱印をもらう</button>
+      </div>
+      <p id="sealNote" role="status" hidden></p>
       <form method="dialog" id="priestEnd"><button class="plain" type="button" id="lastTicket" hidden>前の結果を見る</button></form>
     </div>
+    <section id="sealView" hidden>
+      <h2 id="sealTitle" tabindex="-1">御朱印</h2>
+      <img id="sealPrint" width="1290" height="2795" alt="">
+      <p id="sealLine"><b>アダム</b>「保存して壁紙にしてもいいぞ」</p>
+      <div class="sealActions">
+        <button id="sealBack" type="button" class="plain">会話に戻る</button>
+        <a id="saveSeal" class="primary" download>画像を保存</a>
+      </div>
+    </section>
     <button id="priestClose" form="priestEnd" type="submit" autofocus aria-label="話を終える">×</button>
   </dialog>
   <dialog id="wish" aria-labelledby="deityTitle">
@@ -355,5 +417,22 @@
     <p id="copyStatus" role="status"></p>
     <form method="dialog"><button class="plain">閉じる</button></form>
   </dialog>
+  <script>
+    // The module's own retry handler cannot run if its imports never arrive.
+    (() => {
+      const entry = document.querySelector('script[type="module"]');
+      const retry = document.getElementById('retry3d');
+      function offerReload() {
+        if (retry.onclick) return;
+        retry.textContent = '再読み込みして3Dを試す';
+        retry.onclick = () => location.reload();
+        retry.style.visibility = 'visible';
+        retry.hidden = false;
+      }
+      const timer = setTimeout(offerReload, 12000);
+      entry.addEventListener('error', offerReload, {once:true});
+      entry.addEventListener('load', () => clearTimeout(timer), {once:true});
+    })();
+  </script>
 </body>
 </html>

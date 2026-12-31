@@ -106,7 +106,7 @@ export function makeMesh(initial=3*1024*1024) {
   function beam(a,b,r,color,mat=0,sides=8) {
     rod(a,b,r,r,color,mat,sides);
   }
-  function ell(x,y,z,rx,ry,rz,color,mat=0,segments=12,rings=8,fruit=false) {
+  function ell(x,y,z,rx,ry,rz,color,mat=0,segments=12,rings=8,fruit=false,orchard=null) {
     let prev;
     for (let i=0;i<=rings;i++) {
       const phi = (i/rings-.5)*Math.PI;
@@ -124,16 +124,60 @@ export function makeMesh(initial=3*1024*1024) {
         const sy=fruit?r*(1-2.673*h**8):r;
         const sx=fruit?h*(1+.219*h+flute)-.219*r*r:h;
         const n = unit([sy*Math.cos(t)/rx,sx/ry,sy*Math.sin(t)/rz]);
-        row.push([p,n]);
+        if(orchard) {
+          const {c,s}=orchard;
+          p[0]=x+rx*k*c+level*ry*s;
+          p[1]=y+level*ry*c-rx*k*s;
+          [n[0],n[1]]=[n[0]*c+n[1]*s,n[1]*c-n[0]*s];
+        }
+        row.push(orchard ? [p,n,1+j/segments,i/rings] : [p,n]);
         if (i && j) {
           const a=prev[j-1], b=row[j-1], c=row[j], d=prev[j];
-          const emit = ([pos,norm]) => vertex(pos,norm,color,mat);
+          const emit = ([pos,norm,u,v]) => vertex(pos,norm,color,mat,u,v);
           if (i<rings) { emit(a); emit(b); emit(c); }
           if (i>1) { emit(a); emit(c); emit(d); }
         }
       }
       prev = row;
     }
+  }
+  // Low fruit peeks out either side of Minto. Keep its centre fixed, and
+  // return the tilted stalk tip so the twig or gold thread can meet it.
+  function boughApple(x,y,z,r,green,id,lean,hanger=null) {
+    const c=Math.cos(lean),s=Math.sin(lean),phase=id*2.4;
+    const at=(u,v,w)=>[x+r*(c*u+s*v),y+r*(c*v-s*u),z+r*w];
+    const palette=green ? ['#79c942','#9ed337','#6ebf44','#76cd37']
+                        : ['#ed1932','#dd1639','#fb312d','#ef2243'];
+    // Hanging fruit keeps the original thread, 8×6 fruit, stem and two
+    // leaf triangles in the same order for the baked timber shadows.
+    const segments=hanger ? 8 : 14;
+    const side=green ? -1 : 1, tip=at(side*.236,1.36,0);
+    if(hanger) beam(hanger,tip,.008,'#efae47',0,4);
+    ell(x,y,z,r,r*(1.07+.057*Math.cos(phase)),r,palette[id%4],6,segments,hanger?6:8,true,{c,s});
+    beam(at(0,.65,0),tip,r*.074,'#633723',1,5);
+    const a=at(side*.166,1.15,0),b=at(side*.95,1.39+.14*Math.sin(phase),.13);
+    const mid=at(side*.54,1.35,.073);
+    for(const edge of [-1,1]) {
+      const fold=at(side*.5,1.30+.17*edge,.085-.24*edge);
+      tri(a,hanger?b:mid,fold,edge>0?'#8db638':'#417535',14);
+      if(!hanger) tri(mid,b,fold,edge>0?'#a7cb44':'#518339',14);
+    }
+    function cap() {
+      // A scalloped lip dips into the shoulder. The last ring closes over
+      // the dimple under the stem, using the existing baked snow material.
+      const lip=[],edge=[],crown=[],centre=[];
+      for(let j=0;j<segments;j++) {
+        const t=j*TAU/segments;
+        const drip=.103*Math.cos(t+phase)+.081*Math.sin(3*t+phase)+.053*Math.cos(5*t-phase);
+        const ring=(d,h)=>at(d*Math.cos(t),h,d*Math.sin(t));
+        lip.push(ring(.76,.63+drip));
+        edge.push(ring(.967-.45*drip,.70+drip));
+        crown.push(ring(.69-.38*drip,.966+.42*drip));
+        centre.push(at(.137*side+.04*Math.cos(t),1.061,.04*Math.sin(t)));
+      }
+      loft([lip,edge,crown,centre],'#eff6ff',5);
+    }
+    return {tip,cap};
   }
   function apple(x,y,z,r,green=false,side=green ? -1 : 1) {
     const big = r>.19;
@@ -200,7 +244,7 @@ export function makeMesh(initial=3*1024*1024) {
       emit(i-1,j);emit(i,j+1);emit(i,j);
     }
   }
-  return { loft, get positions() { return positions.subarray(0,end); }, lights, shadows, labels, tri, cloth, quad, patch, frond, box, cyl, beam, ell, apple, pair, sign,
-    light:(x,y,z,range,strength=1)=>lights.push([x,y,z,range,strength]),
+  return { loft, get positions() { return positions.subarray(0,end); }, lights, shadows, labels, tri, cloth, quad, patch, frond, box, cyl, beam, ell, apple, boughApple, pair, sign,
+    light:(x,y,z,range,strength=1,delay=-1)=>lights.push([x,y,z,range,strength,delay]),
     shadow:(x,z,rx,rz,opacity=.6)=>shadows.push([x,z,rx,rz,opacity]) };
 }

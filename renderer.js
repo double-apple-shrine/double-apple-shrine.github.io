@@ -1,10 +1,13 @@
+import { smoke } from './shisha.js';
 import { lacquerVertex, lacquerFragment } from "./lacquer.js";
 import { ornamentMap } from './joinery.js';
 import { grainMap, cedarMap, gardenMap } from './winter.js';
 import { host, standAxis, goldScreen } from './priest.js';
+import { goldenApple } from './gold.js';
 import { shrineCats } from './cats.js';
-import { shrineVisitors } from './visitors.js';
-import { cameraGL, skyVertex, skyFragment, sceneVertex, sceneFragment, motionFragment, cutoutFragment, dustVertex, dustFragment, appleVertex, appleFragment } from './shaders.js';
+import { visitors as people } from './visitors.js';
+import { shrineVisitors } from './gestures.js';
+import { cameraGL, skyVertex, skyFragment, sceneVertex, sceneFragment, motionFragment, cutoutFragment, dustVertex, dustFragment, bowVertex, bowFragment, appleVertex, appleFragment } from './shaders.js';
 
 // Bake ground shadows and warm light pools once. Cost per pixel is independent of lamp count.
 function lightField(mesh) {
@@ -25,12 +28,20 @@ function lightField(mesh) {
   // Blue stores a blurred virtual image of the lamp positions. Reflect
   // that single field on the wet stones instead of mirroring the scene.
   for(const [x,y,z,r,s] of mesh.lights) {
-    stamp(x,z,r,r,s,0);
+    // A wide low-intensity falloff warms the snow beyond the stone plinth.
+    const lantern=y<2.9 && s>.43;
+    stamp(x,z,r,r,lantern ? .88*s : s,0);
+    if(lantern) stamp(x,z,r*1.36,r*1.36,.25*s,0);
     if (y>3 || s<.43) continue;
     stamp(x,z,1.28,1.28,.37*s,2);
     stamp(x,z,.49,.49,.69*s,2);
   }
   for(const [x,z,w,h,s] of mesh.shadows) stamp(x,z,w,h,s,1);
+  // The broad moonlit shadow extends beyond the two baked shoe contacts.
+  for(const {x,z} of people) {
+    stamp(x+.08,z-.11,.45,.34,.18,1);
+    stamp(x+.22,z-.26,.49,.44,.11,1);
+  }
   return pixels;
 }
 
@@ -62,7 +73,7 @@ function spatialBatches(data,field) {
        ((mat===2 || mat===5) && data[i+1]>.04 && data[i+13]>.04 && data[i+25]>.04));
     const paving=!baked && (mat===2 || mat===5 || mat===7);
     const size=transparent?5.75:4.24;
-    const key=(mat===9?40000:transparent?10000:baked?20000:paving?30000:0)+Math.floor(data[i]/size)*100+Math.floor(data[i+2]/size);
+    const key=mat===20 ? 'paper' : (mat===9?40000:transparent?10000:baked?20000:paving?30000:0)+Math.floor(data[i]/size)*100+Math.floor(data[i+2]/size);
     if(!bins.has(key)) bins.set(key,{actor:mat===9,transparent,baked,paving,idx:[],lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity]});
     const {idx,lo,hi}=bins.get(key);
     idx.push(i);
@@ -76,8 +87,11 @@ function spatialBatches(data,field) {
   const vertices=new Float32Array(bytes),norms=new Int8Array(bytes),paint=new Uint8Array(bytes);
   const cells=[],cutouts=[],water=[];
   let cursor=0;
-  for(const {idx,lo,hi,actor,transparent,baked,paving} of bins.values()) {
-    (transparent?cutouts:cells).push({first:cursor/12,count:idx.length*3,lo,hi,actor,baked,paving});
+  let paper;
+  for(const [key,{idx,lo,hi,actor,transparent,baked,paving}] of bins) {
+    const cell={first:cursor/12,count:idx.length*3,lo,hi,actor,baked,paving};
+    if(key==='paper') paper=cell;
+    else (transparent?cutouts:cells).push(cell);
     for(const start of idx) {
       // Material 7 alone changes colour with time. Its depth stays fixed.
       if(data[start+9]===7) {
@@ -128,7 +142,7 @@ function spatialBatches(data,field) {
     }
     indices[i]=ix;
   }
-  return {vertices:paint.subarray(0,unique*28),indices,cells,cutouts,water};
+  return {vertices:paint.subarray(0,unique*28),indices,cells,cutouts,water,paper};
 }
 
 function within(cell,planes) {
@@ -238,10 +252,11 @@ export function makeRenderer(canvas,gl,mesh,wake) {
       gl.uniform1f(locations[3],time);
       gl.uniform1f(locations[4],ring);
     };
+    bind.prayer=uniform('prayer');
+    bind.lotAge=uniform('lotAge');
     bind.pet=uniform('pet');
     bind.gait=uniform('gait');
     bind.glance=uniform('glance');
-    bind.wink=uniform('wink');
     return bind;
   }
   const sky=pipeline(skyVertex,skyFragment);
@@ -255,6 +270,8 @@ export function makeRenderer(canvas,gl,mesh,wake) {
   const decals=pipeline(sceneVertex,cutoutFragment);
   const effects=pipeline(dustVertex,dustFragment);
   const fruit=pipeline(appleVertex,appleFragment);
+  const arc=pipeline(bowVertex,bowFragment);
+  const plume=smoke(gl,pipeline);
   function buffer(data,sizes) {
     const vao=gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -271,7 +288,7 @@ export function makeRenderer(canvas,gl,mesh,wake) {
     return vao;
   }
   const points=mesh.positions,field=lightField(mesh);
-  const {vertices,indices,cells,cutouts,water}=spatialBatches(points,field);
+  const {vertices,indices,cells,cutouts,water,paper}=spatialBatches(points,field);
   const solids=gl.createVertexArray();
   gl.bindVertexArray(solids);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
@@ -285,12 +302,12 @@ export function makeRenderer(canvas,gl,mesh,wake) {
   gl.vertexAttribPointer(3,2,gl.FLOAT,false,28,20);
   gl.bindVertexArray(null);
   const particles=[];
-  for(const [x,y,z,,s] of mesh.lights) particles.push(x,y,z,s);
+  for(const [x,y,z,,s,delay] of mesh.lights) particles.push(x,y,z,s,delay);
   const lanterns=mesh.lights.length;
   let random=6325;
   const rand=()=>((random=Math.imul(random,1664525)+1013904223>>>0)/4294967296);
-  for(let i=0;i<1120;i++) particles.push(rand()*26-13,rand()*10,rand()*33-12,-.57-rand());
-  const flakes=buffer(new Float32Array(particles),[4]);
+  for(let i=0;i<1120;i++) particles.push(rand()*26-13,rand()*10,rand()*33-12,-.57-rand(),-1);
+  const flakes=buffer(new Float32Array(particles),[4,1]);
 
   function texture(i,size,source) {
     gl.activeTexture(gl.TEXTURE0+i);
@@ -318,6 +335,8 @@ export function makeRenderer(canvas,gl,mesh,wake) {
   ctx.textAlign='center';
   ctx.textBaseline='middle';
   ctx.font='700 106px Shrine, serif';
+  // Leave a hair of space between brush strokes on the small plaques.
+  if ('letterSpacing' in ctx) ctx.letterSpacing='4px';
   if(mesh.labels.length>16) throw Error('Sign texture is full');
   mesh.labels.forEach((label,i)=>{
     ctx.save();
@@ -357,6 +376,7 @@ export function makeRenderer(canvas,gl,mesh,wake) {
     portrait?.addEventListener('load',uploadPortrait,{once:true});
   }
 
+  const treasure=goldenApple(gl,pipeline,buffer);
   const cats=portrait && shrineCats(gl,pipeline,buffer,texture);
   const guests=portrait && shrineVisitors(gl,pipeline,buffer,texture,()=>{
     stillPose=null;
@@ -379,8 +399,8 @@ export function makeRenderer(canvas,gl,mesh,wake) {
     fov=fieldOfView(w,h);
     stillPose=null;
   }
-  let restingBodies=false;
-  function draw(camera,time,ring,still=false,reduce=false,apples=false) {
+  let restingBodies=false,flutter=false;
+  function draw(camera,time,ring,still=false,reduce=false,apples=false,prayed=false,age=-1,great=false,gold=null,dawn=false) {
     const basis=viewBasis(camera);
     if(still && allowCache && (frames?.width!==canvas.width || frames.height!==canvas.height)) {
       frames?.dispose();
@@ -389,26 +409,44 @@ export function makeRenderer(canvas,gl,mesh,wake) {
       stillPose=null;
     }
     const visitors=cats?.update(camera,time,reduce,basis,fov,apples);
+    const nearby=!!guests?.nearby(camera,basis,fov,reduce);
     const live=!!visitors?.live;
-    if(still && frames && !frames.prepare(live)) {
+    const waiting=gold?.remaining || [];
+    const collecting=gold && !reduce ? gold.effects : [];
+    const lifting=collecting.some(p=>p.age<.44);
+    function drawPeople() {
+      gl.depthMask(true);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      if(!guests?.draw(camera,basis,fov,nearby ? time : -1)) {
+        decals(camera,basis,fov,time,ring);
+        gl.bindVertexArray(solids); // The fruit pass uses a non-indexed mesh.
+        for(const group of cutouts) if(group.actor) gl.drawElements(gl.TRIANGLES,group.count,gl.UNSIGNED_INT,group.first*4);
+      }
+      gl.disable(gl.BLEND);
+    }
+    const cacheKey=still && frames && [camera.x,camera.y,camera.z,camera.yaw,camera.pitch,camera.snowStage,ring,live,nearby,apples,prayed,gold?.mask].join('/');
+    const visible=(!cacheKey || cacheKey!==stillPose) ? frustum(camera,basis,fov) : null;
+    if(visible) flutter=paper && within(paper,visible);
+    if(still && frames && !frames.prepare(live || nearby || flutter || lifting)) {
       frames.dispose();frames=null;allowCache=false;stillPose=null;
     }
     const cache=still && frames;
-    const pose=cache && [camera.x,camera.y,camera.z,camera.yaw,camera.pitch,ring,live,apples].join('/');
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
-    if(!cache || pose!==stillPose) {
+    if(!cache || visible) {
       if(cache) gl.bindFramebuffer(gl.FRAMEBUFFER,frames.base);
       gl.depthMask(true);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       lacquer(camera,basis,fov,time,ring);
+      gl.uniform1f(lacquer.prayer,prayed ? 1 : 0);
       gl.bindVertexArray(solids);
-      const visible=frustum(camera,basis,fov);
       // Opaque surfaces have no fragment discards, allowing early depth
       // rejection of much of the roof, walls and pavement. Only the signs,
       // paper cutout and distant cedars need opacity testing.
+      const planes=visible || frustum(camera,basis,fov);
       const queue=[];
-      for(const cell of cells) if(within(cell,visible)) {
+      for(const cell of cells) if(within(cell,planes)) {
         const [x,y,z]=cell.lo, [u,v,w]=cell.hi;
         cell.dist=(x+u)*basis[2]+(y+v)*basis[5]+(z+w)*basis[8];
         queue.push(cell);
@@ -420,7 +458,8 @@ export function makeRenderer(canvas,gl,mesh,wake) {
       if(!previewLighting)pavement(camera,basis,fov,time,ring);
       for(const cell of queue) if(cell.paving) gl.drawElements(gl.TRIANGLES,cell.count,gl.UNSIGNED_INT,cell.first*4);
       decals(camera,basis,fov,time,ring);
-      for(const group of cutouts) if(!group.actor && within(group,visible)) gl.drawElements(gl.TRIANGLES,group.count,gl.UNSIGNED_INT,group.first*4);
+      for(const group of cutouts) if(!group.actor && within(group,planes)) gl.drawElements(gl.TRIANGLES,group.count,gl.UNSIGNED_INT,group.first*4);
+      for(const p of waiting) treasure(camera,basis,fov,time,p);
       // Draw the expensive procedural sky only through gaps in the scene.
       gl.depthMask(false);
       gl.depthFunc(gl.LEQUAL);
@@ -428,15 +467,12 @@ export function makeRenderer(canvas,gl,mesh,wake) {
       gl.drawArrays(gl.TRIANGLES,0,3);
       gl.depthFunc(gl.LESS);
       // The sky and scenery must already be behind each fractional edge.
-      gl.depthMask(true);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-      decals(camera,basis,fov,time,ring);
-      for(const group of cutouts) if(group.actor) gl.drawElements(gl.TRIANGLES,group.count,gl.UNSIGNED_INT,group.first*4);
-      guests?.(camera,basis,fov);
-      gl.disable(gl.BLEND);
-      if(cache && !live) cats?.draw(camera,basis,fov,time,visitors);
-      stillPose=pose;
+      if(!nearby) drawPeople();
+      if(cache && !live) {
+        gl.depthMask(true);
+        cats?.draw(camera,basis,fov,time,visitors);
+      }
+      stillPose=cache && cacheKey;
       restingBodies=false;
     }
     if(cache) {
@@ -457,19 +493,39 @@ export function makeRenderer(canvas,gl,mesh,wake) {
       for(const batch of water) gl.drawElements(gl.TRIANGLES,batch.count,gl.UNSIGNED_INT,batch.first*4);
       gl.depthFunc(gl.LESS);
     }
+    for(const p of collecting) if(p.age<.44) treasure(camera,basis,fov,time,p);
+    if(nearby) drawPeople();
     if(!cache || live) {
       gl.depthMask(true);
       cats?.draw(camera,basis,fov,time,visitors,cache && restingBodies?'gesture':'all');
     }
+    // The tied paper moves over the cached depth, just like the cats.
+    if(flutter) {
+      gl.depthMask(true);
+      world(camera,basis,fov,reduce?0:time,ring);
+      gl.bindVertexArray(solids);
+      gl.drawElements(gl.TRIANGLES,paper.count,gl.UNSIGNED_INT,paper.first*4);
+    }
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
     gl.depthMask(false);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    plume?.(camera,basis,fov,reduce?0:time);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+    for(const p of waiting) treasure(camera,basis,fov,reduce?0:time,p,true);
+    for(const p of collecting) treasure(camera,basis,fov,time,p,true);
+    // The glow moves independently, without throwing away the static scene.
+    if(great && !reduce && age>=0 && age<3.8) {
+      arc(camera,basis,fov,time,ring);
+      gl.uniform1f(arc.lotAge,age);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,98);
+    }
     effects(camera,basis,fov,time,ring);
+    gl.uniform1f(effects.lotAge,age);
     gl.bindVertexArray(flakes);
     // Keep the additive lanterns. The larger fruit uses just a subset of the
     // same snow positions and regular alpha so both colours survive bright sky.
-    gl.drawArrays(gl.POINTS,0,apples ? lanterns : particles.length/4);
-    if(apples) {
+    gl.drawArrays(gl.POINTS,0,apples || dawn ? lanterns : particles.length/5);
+    if(apples && !dawn) {
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
       fruit(camera,basis,fov,reduce?0:time,ring);
       gl.drawArrays(gl.POINTS,lanterns,144);
