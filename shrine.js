@@ -1,4 +1,4 @@
-import { dayNumber, dateKey, untilMidnight, newSeed, dailyTicket, resultFor, shareText } from './fortunes.js';
+import { dayNumber, dateKey, untilMidnight, newSeed, dailyTicket, resultFor } from './fortunes.js';
 import { renderCard } from './card.js';
 import { setupGuests } from './visitors.js';
 import { ritualEffects } from './ritual.js';
@@ -10,7 +10,6 @@ const storageKey = 'suien.double-apple-shrine.v1';
 const DRAWN = 5;
 const TIED = 6;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const dialog = $('#sharing');
 const priest = $('#priest');
 
 // The high-resolution painting is for the saved fortune.
@@ -123,7 +122,7 @@ let seed;
 let timer;
 let imageUrl;
 let revision = 0;
-const downloads = [$('#download'), $('#saveFallback')];
+const downloads = [$('#download')];
 
 const wishKey = 'suien.double-apple-shrine.wish-day.v1';
 let wished = false;
@@ -345,7 +344,6 @@ function visit() {
   updateStamps($('#visit'));
   cancelBow();
   priest.close();
-  dialog.close();
   $('.controls').append($('#message'), $('#warning'));
   updateWarning();
   $('#result').hidden = true;
@@ -379,7 +377,6 @@ async function showResult(first=false, drawnHere=false) {
   const request = ++revision;
   priest.close();
   walk?.setView(false);
-  dialog.close();
   $('#hint').after($('#warning'));
   updateWarning();
   const date = dateKey(day);
@@ -412,11 +409,6 @@ async function showResult(first=false, drawnHere=false) {
       reading.append(line);
     }
   }
-  const text = shareText(date, fortune, tied);
-  $('textarea').value = text;
-  // X accepts the text here. The local PNG stays available for manual attachment.
-  share.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
-  $('#manual').disabled = true;
   $('#hint').textContent = '保存用の画像を用意しています…';
   moveFocus($('#today'));
   try {
@@ -438,16 +430,14 @@ async function showResult(first=false, drawnHere=false) {
       link.download = name;
       link.hidden = false;
     }
-    $('#hint').textContent = '画像は保存してからXで添付してください。長押しでも保存できます。';
+    $('#hint').textContent = '長押しでも保存できます。';
     if (!reduced.matches && $('article').animate) {
       $('article').animate({ transform: ['translateY(8px)', 'translateY(0)'] }, 280);
     }
   } catch {
     if (request !== revision) return;
     clearImage();
-    $('#hint').textContent = '画像を作れませんでした。本文はXで共有できます。';
-  } finally {
-    if (request === revision) $('#manual').disabled = false;
+    $('#hint').textContent = '画像を作れませんでした。';
   }
 }
 
@@ -617,41 +607,6 @@ for (const link of downloads) {
   };
 }
 
-const share = $('#share');
-share.onclick = share.onauxclick = event => {
-  if (sync()) return event.preventDefault();
-  // During a Pages rollout an older HTML document may still have a button.
-  if (share instanceof HTMLButtonElement && event.type === 'click') {
-    const link = document.createElement('a');
-    link.href = share.href;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.click();
-  }
-};
-$('#manual').onclick = () => {
-  if (sync()) return;
-  $('#instructions').textContent = imageUrl
-    ? '下の文をコピーできます。画像は保存してからXで添付してください。'
-    : '下の文をコピーできます。';
-  $('#copyStatus').textContent = '';
-  dialog.showModal();
-  $('textarea').scrollTop = 0;
-};
-
-$('#copy').onclick = async () => {
-  if (sync()) return;
-  const request = revision;
-  try {
-    await navigator.clipboard.writeText($('textarea').value);
-    if (request === revision && dialog.open) $('#copyStatus').textContent = 'コピーしました。';
-  } catch {
-    if (request !== revision || !dialog.open) return;
-    $('textarea').focus();
-    $('textarea').select();
-    $('#copyStatus').textContent = '選択した文を手動でコピーしてください。';
-  }
-};
 window.addEventListener('storage', event => {
   if (event.key === storageKey || event.key === wishKey) sync();
 });

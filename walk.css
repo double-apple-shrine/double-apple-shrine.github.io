@@ -368,7 +368,7 @@ main:not(.walking) #soundQuick {margin-top:12px}
   .walking #tour {bottom:6svh}
   .walking #soundQuick {right:max(5%,env(safe-area-inset-right))}
 }
-#priest,#wish,#sharing,#map {overscroll-behavior:contain}
+#priest, #wish, #map {overscroll-behavior:contain}
 @media(max-height:650px) {
   #map #tips {font-size:11px;line-height:1.35}
   #map #soundHint {font-size:11px}
@@ -495,9 +495,6 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
   main #result .actions > * {min-width:0;font-size:14px}
 }
 @media (max-height:530px) and (min-width:540px) and (orientation:landscape) {
-  #sharing[open] {width:min(90%,680px);padding:8px}
-  #sharing textarea {height:clamp(106px,34svh,170px)}
-  #sharing #instructions {font-size:12px}
 }
 
 /* Below 808 px the duplicate name can cover the large wooden sign. Keep
