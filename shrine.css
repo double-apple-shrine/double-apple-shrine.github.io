@@ -1,7 +1,7 @@
 /* Noto Serif CJK JP Bold subset. See assets/FONT-LICENSE.txt */
 @font-face {
   font-family: Shrine;
-  src: url(shrine.woff2) format("woff2");
+  src: url(shrine.woff2?v=55a1282eb460) format("woff2");
   font-weight: 700;
   font-display: swap;
 }
@@ -77,7 +77,7 @@ main {
 .scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--navy) }
 #firstView {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #art:not(.ready) {visibility:hidden}
-.scene:has(#art.ready) #firstView, main.walking #firstView {display:none}
+main[data-view="result"] .scene:has(#art.ready) #firstView, main.walking #firstView {display:none}
 #art {
   display: block;
   width: 100%;
@@ -421,7 +421,7 @@ main[data-view=promo] { width:min(100%,max(610px,105svh),994px) }
   display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:minmax(0,1fr);
   height:var(--panel);align-items:center;position:relative;isolation:isolate;
   padding:var(--breath) 2.35%;overflow:hidden;
-  border:1px solid #e7ac7e;background:#290c2c url(assets/cm/duel.svg) center/100% 100%;
+  border:1px solid #e7ac7e;background:#290c2c;
 }
 .games .adventure {border-color:#97dcdf;background:#081732 url(assets/cm/horizon.svg) center/100% 100%}
 .games > div::before {
@@ -455,13 +455,10 @@ main[data-view=promo] { width:min(100%,max(610px,105svh),994px) }
   border-radius:3px;outline:1px solid #ffedcc9c;
   box-shadow:0 4px 14px #08041bea;
 }
-.town .shot:first-child {max-width:38%}
-.town .shot:last-child {max-width:55%}
-.finals .shot:first-child {max-width:62%}
-.finals .shot:last-child {max-width:32%}
+.games .scenes .shot {max-width:31%}
 @media (prefers-reduced-motion:no-preference) {
-  #promo:not([hidden]) .cut:nth-child(2) {animation:first-pair 2.5s steps(1,end) both}
-  #promo:not([hidden]) .cut:last-child {animation:second-pair 2.5s steps(1,end) both}
+  #promo:not([hidden]) .duel .cut:nth-child(2) {animation:first-pair 2.5s steps(1,end) both}
+  #promo:not([hidden]) .duel .cut:last-child {animation:second-pair 2.5s steps(1,end) both}
 }
 @keyframes first-pair {from {visibility:visible} to {visibility:hidden}}
 @keyframes second-pair {from {visibility:hidden} to {visibility:visible}}
@@ -481,8 +478,6 @@ main[data-view=promo] { width:min(100%,max(610px,105svh),994px) }
   .games .headline p {margin:0;font-size:clamp(10px,min(4.06cqi,2.29svh),18px);padding-inline:.47em}
   .games .logo {height:var(--header);width:49%;margin:0}
   .games .cut {grid-area:2/1}
-  .finals .shot:first-child {max-width:60%}
-  .finals .shot:last-child {max-width:36%}
 }
 @media (max-height:530px) and (orientation:landscape) {
   #promo {width:min(97%,948px)}
@@ -501,8 +496,18 @@ main[data-view=promo] { width:min(100%,max(610px,105svh),994px) }
   }
   .games .headline {grid-column:1/-1;width:100%}
   .games .cut {display:contents}
-  .games .adventure {grid-template-columns:17fr 23fr 31fr 23fr}
+  .games .adventure {grid-template-columns:repeat(3,minmax(0,1fr))}
   .games .cut .shot {max-width:100%}
+}
+.games .duel {
+  background:
+    radial-gradient(circle, #f8beff26 .8px, transparent 1.1px) 0 0 / 5px 5px,
+    linear-gradient(128deg,transparent 52%,#ffdf7c 52% 52.6%,#ee4050 52.8%,transparent 71%),
+    linear-gradient(310deg,#200f43 13%,#6a1c57 35%,#26104e 56%,#58278d 78%,#1a0930);
+}
+.games .duel::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(180deg,#12072840 0%,transparent 30%,#0d061966 100%);
 }
 #lot { width: 100% }
 #lot svg {
@@ -654,4 +659,32 @@ article[data-luck]::after {
 @media (orientation:portrait) and (min-height:651px) and (max-height:800px) {
   #result:has(#tie:not([hidden])) .actions {margin-top:6px}
   #result:has(#tie:not([hidden])) .result-nav {margin-bottom:4px}
+}
+
+/* Keep the New Year's Day greeting in the existing non-interactive top strip. */
+#season.greeting {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+  color:#fff2d5;
+  font:700 clamp(13px,2.3vw,16px)/1.25 var(--mincho);
+  letter-spacing:.025em;
+  background:linear-gradient(#170f21f2,#251421d9 85%,#61212380);
+}
+#season.greeting::before {display:none}
+#season.greeting span {
+  color:#ffda8e;
+  margin-left:1em;
+  padding-left:1em;
+  border-left:1px solid #edcd8d80;
+}
+#newYear #skipYear {
+  top:calc(var(--seasonH) + 58px);
+  right:max(10px,env(safe-area-inset-right));
+}
+@media (max-width:559px) {
+  html.festive:has(#season.greeting span) {--seasonH:calc(42px + env(safe-area-inset-top))}
+  #season.greeting {flex-direction:column;gap:2px;font-size:clamp(13px,3.6vw,15px)}
+  #season.greeting span {margin:0;padding:0;border:0;font-size:13px}
 }

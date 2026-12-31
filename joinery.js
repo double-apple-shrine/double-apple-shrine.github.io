@@ -194,6 +194,6 @@ export function festivalLine(g,side) {
       }
       g.tri([cx,cy-.604,cz],at(j,5),at(j+1,5),cap);
     }
-    if(i%2) g.light(cx,cy-.372,cz,1.42,.46);
+    if(i%2) g.light(cx,cy-.372,cz,1.42,.46,1.63+i*.106);
   }
 }

@@ -6,6 +6,7 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec4 color;
 layout(location=3) in vec2 uv;
 uniform float ring;
+uniform float prayer;
 out vec4 tint;
 out vec2 st;
 flat out int material;
@@ -23,7 +24,9 @@ void main() {
   if(kind==18 || kind==17) {
     st=uv;
     float illum=uv.x<.5 || kind==17 ? 1. : .79+.16*max(dot(N,vec3(-.23,.7,.6)),0.);
-    tint=vec4(vec3(illum),0.);return;
+    // A completed prayer lights the paper windows behind the lattice.
+    bool shoji=kind==18 && uv.x<.5 && p.z < -8. && p.y<3.2;
+    tint=vec4(vec3(illum)+(shoji ? prayer*vec3(.21,.13,.045) : vec3(0.)),0.);return;
   }
   float dist=length(v);
   v/=dist;
@@ -31,6 +34,8 @@ void main() {
   vec3 sun=vec3(-.461,.832,.31);
   vec2 pool=vec2(abs(uv.x)-1.,uv.y);
   float warm=pool.r*clamp(1.15-abs(p.y-1.45)*.23,0.,1.);
+  float hearth=prayer*max(0.,1.-abs(p.x)*.158)*smoothstep(4.7,6.75,-p.z)*(1.-smoothstep(3.,4.85,p.y));
+  warm+=.49*hearth;
   float ao=pool.g*(1.-smoothstep(.04,1.,p.y));
   vec2 plane=abs(N.y)>.65?p.xz:vec2(p.x+p.z,p.y);
   if(kind==15)plane=plane.yx;
@@ -45,8 +50,10 @@ void main() {
   else if(kind==3) {
     float hl=max(dot(N,normalize(v+sun)),0.);
     float hl2=max(dot(N,normalize(v+vec3(.62,.69,.46))),0.);
-    col+=vec3(1.,.79,.46)*(.86*pow(hl,18.)+.51*pow(hl2,36.)+.115*rim);
-    col+=vec3(.12,.08,.052)*(1.+sin(N.y*14.));
+    // Satin brass in recesses, narrower glints on exposed edges.
+    col=mix(col,vec3(dot(col,vec3(.28,.57,.15))),.115)*.945;
+    col+=vec3(1.,.81,.51)*(.68*pow(hl,21.)+.39*pow(hl2,39.)+.086*rim);
+    col+=vec3(.104,.069,.047)*(1.+sin(N.y*14.));
   } else if(kind==4)col=base*1.04;
   else if(kind==5) {
     col=base*(vec3(.23,.31,.496)+shade*vec3(.244,.256,.281));
@@ -54,7 +61,7 @@ void main() {
   } else if(kind==14)col=base*(.91+.13*warm);
   col*=1.-.8*ao;
   if(kind!=4)col=col/(1.+max(col-.78,vec3(0.))*.76);
-  tint=vec4(mix(col,vec3(.175,.222,.405),smoothstep(10.,43.,dist)*.83),1.);
+  tint=vec4(mix(col,vec3(.169,.239,.427),smoothstep(9.5,39.,dist)*.86),1.);
 }`;
 export const lacquerFragment=`
 in vec4 tint;
@@ -67,10 +74,19 @@ out vec4 frag;
 void main(){
   vec3 col=tint.rgb;
   if(material==17)col=texture(byobu,st).rgb;
-  if(material==18)col*=texture(ornaments,st,-.35).rgb;
+  if(material==18) {
+    col*=texture(ornaments,st,-.35).rgb;
+    if(st.x>=.5) col*=vec3(.935,.942,.975);
+  }
   if(material==1||material==15||material==2){
-    vec3 pattern=texture(surface,st).rgb;
-    col*=material==2?.78+.19*pattern.r+.245*pattern.b:.809+.31*pattern.g+.078*pattern.r;
+    vec4 pattern=texture(surface,st);
+    if(material==2) col*=.78+.19*pattern.r+.245*pattern.b;
+    else {
+      // Wear follows the timber grain. Reuse the cloud noise for long faded streaks.
+      float worn=smoothstep(.50,.77,pattern.a*.78+pattern.g*.29);
+      col*=.776+.305*pattern.g+.069*pattern.r;
+      col=mix(col,vec3(.78,.545,.351)*(.41+.6*col.r),.19*worn);
+    }
   }
   frag=vec4(col,1.);
 }`;

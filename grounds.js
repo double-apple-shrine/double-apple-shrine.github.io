@@ -1,3 +1,5 @@
+import { placeShisha } from './shisha.js';
+import { winterDetails } from './winterDetails.js';
 import { shadeTimber } from './shadows.js';
 import { foliage, winterPlum } from './winter.js';
 import { inlay, appleOffering, festivalLine } from './joinery.js';
@@ -96,7 +98,12 @@ export function buildGrounds(g) {
     // Swept kasagi, lacquer fascia and snow cap.
     for(const [bottom,top,w,depth,col,mat] of [[4.3,4.58,3.03,.48,red,1],[4.57,4.64,3.13,.54,gold,3],
       [4.63,4.79,3.18,.59,dark,1],[4.79,4.873,3.14,.56,snow,5]]) {
-      const p=(i,y,s)=>[w*i/8,y+.24*(i/8)**4,z+depth*s/2];
+      const p=(i,y,s)=>{
+        const drift=mat===5 ? .5+.29*Math.sin(1.14*i+.6*s)+.21*Math.cos(i*2.48+.2) : 0;
+        const cap=mat===5 && y===top;
+        const lip=cap ? -.022+.046*drift : .057*drift;
+        return [w*i/8,y+.24*(i/8)**4+(cap?.078:-.035)*drift,z+s*(depth/2+lip)];
+      };
       for(let i=-8;i<8;i++) {
         for(const s of [-1,1]) quad(p(i,bottom,s),p(i+1,bottom,s),p(i+1,top,s),p(i,top,s),col,mat);
         for(const y of [bottom,top]) quad(p(i,y,-1),p(i+1,y,-1),p(i+1,y,1),p(i,y,1),col,mat);
@@ -166,7 +173,10 @@ export function buildGrounds(g) {
       box(x,2.3+rise,z+s*.63,w-.22,.031,.2,gold,3);
       // Curved sweep, a dark copper fascia, snow, and a line of exposed
       // rafter ends below the eaves. Leave the opening above the hat clear.
-      const top=(i,h,u)=>[x+i*w/12,h+rise+.235*(i/6)**4+u*(.41+.186*u),z+s*(1-u)*1.1];
+      const top=(i,h,u)=>{
+        const drift=h===2.695 ? (.043+.022*Math.cos(x+1.78*i)+.021*Math.sin(x+.79*i))*(1-u) : 0;
+        return [x+i*w/12,h+rise+.235*(i/6)**4+u*(.41+.186*u)+drift,z+s*((1-u)*1.1+.58*drift)];
+      };
       for(let i=-6;i<6;i++) {
         const span=(lo,hi,d,col,k)=>quad(top(i,lo,d),top(i+1,lo,d),top(i+1,hi,d),top(i,hi,d),col,k);
         quad(top(i,2.55,0),top(i+1,2.55,0),top(i+1,2.55,1),top(i,2.55,1),dark,1);
@@ -202,7 +212,8 @@ export function buildGrounds(g) {
       box(hook,3.357+rise,z,.217,.234,.244,darkTile,2);
       box(hook,3.506+rise,z,.231,.064,.257,snow,5);
       box(hook,3.347+rise,z+.13,.121,.083,.024,gold,3);
-      light(lx,1.968+rise,z+1.002,2.24,.73);
+      // Light the counter first, then the hall and the water pavilion.
+      light(lx,1.968+rise,z+1.002,2.24,.73,stall ? (s<0 ? 0 : .42) : (s>0 ? 1.38 : 1.55));
     }
     for(let i=-6;i<6;i++) {
       const at=(j,h,d)=>[x+j*w/12,h+rise+.223*(j/6)**4,z+d];
@@ -231,7 +242,7 @@ export function buildGrounds(g) {
     } else {
       box(x,2.36,z+1,1.07,.42,.076,gold,3);
       box(x,2.36,z+1.05,1.012,.38,.035,dark,1);
-      sign(name,x,2.36,z+1.073,.89,.268);
+      sign(name,x,2.36,z+1.073,.89,.291,'#fff3c2');
     }
     shadow(x,z,w*.8,1.62,.8);
     block(x,z,w-.42,1.62);
@@ -432,6 +443,7 @@ export function buildGrounds(g) {
       }
     }
   }
+  const appleSnow=[];
   function wishTree() {
     const x=-5.45,z=-4.25;
     block(x,z,1.46,1.47);
@@ -462,8 +474,11 @@ export function buildGrounds(g) {
         const dx=p[0]+(j-1)*.55,dz=p[2]+.475;
         const y=p[1]-.446-rand()*.496;
         beam(p,[dx,p[1]+.075,dz],.031,'#602f27',1,5);
-        beam([dx,p[1]+.075,dz],[dx,y,dz],.008,gold,0,4);
-        apple(dx,y,dz,.139,dx<x);
+        // Stable branch indices leave the random sequence for the rest
+        // of the grounds intact. Give the apples beside the wishes room.
+        const id=i*3+j, r=.141+.017*Math.cos(2.4*id);
+        const {cap}=g.boughApple(dx,y,dz,r,dx<x,id,.235*Math.sin(1.7*id),[dx,p[1]+.075,dz]);
+        if(id%5<2) appleSnow.push(cap);
         if(j===1) {
           beam([dx,p[1]+.047,dz],[dx+.22,y+.225,dz],.01,'#b63c28',1,4);
           box(dx+.22,y+.06,dz,.13,.4,.033,i%2?red:white,1);
@@ -624,6 +639,7 @@ export function buildGrounds(g) {
   // The baked shadows address the original mesh in triangle order. Append
   // new fittings only after shading, still in the same spatial batches.
   shadeTimber(g.positions);
+  for(const cap of appleSnow) cap();
   for(const edge of [-1,1]) {
     const x=edge*1.39,z=11.48;
     // Two folded paper streamers under the tray, clear of the name plaque.
@@ -671,12 +687,14 @@ export function buildGrounds(g) {
     const fork=[x+side*.17,2.305,z-.634];
     const bend=[x+side*.204,2.196,z-.358];
     const tip=[x+side*.122,2.041,z-.127];
-    const stem=[x+side*r*.21,y+r*1.35,z];
+    const {tip:stem,cap}=g.boughApple(x,y,z,r,side<0,side<0?27:28,side*.098);
+    if(side>0) cap();
     beam([-5.45,2.115,-4.25],fork,.033,'#643127',15,6);
     beam(fork,bend,.026,'#593123',15,5);
     beam(bend,tip,.019,'#543022',1,5);
     beam(tip,stem,.012,'#603322',1,5);
-    apple(x,y,z,r,side<0,side);
   }
+  winterDetails(g,block);
+  placeShisha(g,block);
   return blocks;
 }

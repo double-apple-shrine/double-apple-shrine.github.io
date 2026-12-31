@@ -678,27 +678,6 @@ main:not(.walking) #visit :is(#stamps,.stations,#guests,#soundQuick,#tour,.short
   .walking #world {height:calc(100% - 34px)}
   .walking #visit {background:linear-gradient(#03072291,transparent 22%,transparent 70%,#080f22 89%)}
 }
-#catChat {
-  position:fixed;inset:auto 0 max(18px,env(safe-area-inset-bottom));margin:0 auto;
-  width:min(94%,570px);padding:14px 13px;overscroll-behavior:contain;
-  background:linear-gradient(118deg,#152d40fa,#0b142bfa 70%);
-  border:1px solid #f3cc88;box-shadow:inset 0 0 0 4px #0c162b,inset 0 0 0 5px #bc985a88,0 8px 26px #02091891;
-  text-align:left;border-radius:9px;
-}
-#catChat[open] {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;top:auto}
-#catChat::backdrop {background:linear-gradient(transparent 42%,#030a1e85)}
-#catChat .catFace {background:#5b3040;border:1px solid #eaba7b;border-radius:50%}
-#catChat svg {width:46px;height:46px;display:block;stroke-width:2.4}
-#catName {margin:0 0 3px;font-size:16px;letter-spacing:.08em}
-#catLine {font-size:15px;line-height:1.55;line-break:strict}
-#catChat button {font-size:14px;padding-inline:8px;color:#ffe3aa;border:1px solid #b69863;border-radius:4px}
-#catChat button:focus-visible {outline-offset:1px}
-body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.point,#inspect) {visibility:hidden}
-@media (max-width:359px) {
-  #catChat[open] {gap:7px}
-  #catChat svg {width:35px;height:35px}
-  #catChat button {padding-inline:5px}
-}
 /* Use the guide line for exceptional notices, away from faces and signs. */
 .walking #visit:has(#warning:not([hidden]),#message:not(:empty)) #guide {display:none}
 .walking #visit :is(#warning,#message:not(:empty)) {
@@ -726,7 +705,7 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
 /* On arrival stack the seals beside the title, clear of the moon and torii. */
 @media (orientation:landscape) and (max-height:530px) {
   .walking.intro #visit #stamps {
-    width:min(21%,112px);top:var(--pad-top);gap:3px;flex-direction:column;
+    width:clamp(80px,21%,112px);top:var(--pad-top);gap:3px;flex-direction:column;
   }
   .walking.intro #visit #stamps > span {width:100%;padding:2px 3px}
   .walking.intro #visit header {top:var(--pad-top);left:25%;width:50%}
@@ -749,7 +728,6 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
   }
 }
 @media (orientation:portrait) and (max-height:450px) {
-  .walking.intro #visit #stamps {max-width:55%}
   .walking.intro #visit header {top:calc(var(--pad-top) + 36px);width:56%}
   .walking.intro #visit header h1 {font-size:16px}
 }
@@ -803,9 +781,10 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
    compact bottom-center #advance, and top-right #soundQuick. */
 .walking #visit {
   --pad-bottom:max(16px,env(safe-area-inset-bottom));
-  --stick-pad:10px;
+  overflow-x:clip; /* Stale nameplates must not widen the viewport during rotation. */
+  --stick-pad:11px; /* Extend the hit circle 10px beyond the 1px rim. */
   --stick-left:max(clamp(20px,6vw,34px),calc(env(safe-area-inset-left) + 16px));
-  --stick-size:clamp(112px,15.5svh,136px);
+  --stick-size:min(40vw,clamp(124px,17.25svh,150px));
   --map-size:clamp(64px,9svh,76px);
   --map-edge:max(4%,env(safe-area-inset-right));
   --tour-y:calc(var(--pad-bottom) + clamp(46px,6.2svh,54px) + 48px);
@@ -911,14 +890,52 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
 .walking #visit #soundQuick[data-state=unsupported] {opacity:.68}
 .walking #visit #notice {bottom:calc(100% + 10px)}
 
-@media (orientation:portrait) and (max-width:759px) {
-  .walking #visit #stamps {width:min(304px,calc(96% - var(--map-edge) - 56px));gap:4px}
-  .walking #visit #stamps > span {font-size:12px;padding-inline:2px;gap:2px;white-space:nowrap}
-  .walking #visit #stamps > span:first-child {flex:.78}
+/* Lower only the stick. Keep right-hand actions fixed and the left cat clear.
+   Reserve the entire touch ring even when the route button appears. */
+@media (orientation:portrait) {
+  .walking #visit #stick {top:calc(var(--tour-y) - var(--pad-bottom) - 38px)}
+  /* Keep the map anchored and the shisha on the counter visible when Adam is near. */
+  .walking #visit .tour-actions {position:relative}
+  .walking #visit #toSlips {position:absolute;top:calc(100% + 10px);right:0}
+
+  .walking #visit .controls:has(#advance:not([hidden])) {
+    --clear:max(calc(50% - 110px),calc(var(--stick-left) + var(--stick-size) + var(--stick-pad) + 8px));
+    margin-inline-start:var(--clear);
+    width:min(220px,calc(100% - var(--clear) - max(12px,env(safe-area-inset-right))));
+  }
+}
+/* Keep the hunt on the walk only. The same strip moves to the blessing and the slip. */
+#stamps #goldStamp {display:none}
+.walking #visit #goldStamp {display:flex;flex:1.38}
+#goldStamp svg {width:1.18em;height:1.18em;flex:none}
+#stamps #goldStamp b {
+  width:1.85em;height:1.73em;border:none;transform:none;color:#ffe09a;
+  font:700 1em/1 Arial,sans-serif;font-variant-numeric:tabular-nums;
+}
+#stamps #goldStamp.done b {color:#704300;text-shadow:none}
+.walking #visit #stamps > span {white-space:nowrap;letter-spacing:0}
+@media (max-width:759px), (orientation:portrait), (max-height:530px) {
+  .walking #visit #stamps {
+    gap:3px;max-width:312px;
+    width:calc(100% - max(4%,env(safe-area-inset-left)) - var(--map-edge) - 52px);
+    left:max(4%,env(safe-area-inset-left));transform:none;
+  }
+  .walking #visit #stamps > span {font-size:12px;padding-inline:2px;gap:2px}
+  .walking #visit #stamps > span:first-child {flex:.72}
+}
+@media (max-width:374px), (orientation:landscape) and (max-width:449px) {
+  .walking #visit #goldStamp {flex:.72}
+  .walking #visit #goldStamp span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (orientation:landscape) and (min-width:450px) and (max-width:519px) {
+  .walking.intro #visit #goldStamp span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (orientation:landscape) and (max-height:530px) {
+  .walking #visit:has(#inspect:not([hidden])) #stamps {visibility:hidden}
 }
 @media (orientation:portrait) and (max-height:650px) {
   .walking #visit {
-    --stick-size:98px;
+    --stick-size:114px;
     --map-size:60px;
     --tour-y:calc(var(--pad-bottom) + 46px + 46px);
   }
@@ -926,7 +943,7 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
 }
 @media (orientation:portrait) and (max-height:530px) {
   .walking #visit {
-    --stick-size:88px;
+    --stick-size:108px;
     --map-size:56px;
     --tour-y:calc(var(--pad-bottom) + 44px + 44px);
   }
@@ -934,19 +951,24 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
 }
 @media (orientation:landscape) {
   .walking #visit {
-    --stick-size:clamp(112px,15.5svh,136px);
+    --stick-size:min(40vw,clamp(124px,17.25svh,150px));
     --stick-left:max(clamp(32px,5vw,56px),calc(env(safe-area-inset-left) + 16px));
     --map-size:clamp(60px,9svh,72px);
     --map-edge:max(4%,28px,env(safe-area-inset-right));
   }
   .walking #visit #tour {bottom:max(28px,calc(var(--pad-bottom) + 12px))}
   .walking #visit .controls {
-    width:min(44%,320px,calc(100% - 2 * (var(--stick-left) + var(--stick-size) + var(--stick-pad) + 12px)));
+    --clear:max(calc(50% - 160px),calc(var(--stick-left) + var(--stick-size) + var(--stick-pad) + 8px));
+    margin-inline-start:var(--clear);
+    width:min(320px,calc(100% - var(--clear) - var(--map-edge) - var(--map-size) - 10px));
+  }
+  .walking.intro #visit #guide:not(:empty) {
+    white-space:normal;text-wrap:balance
   }
 }
 @media (orientation:landscape) and (max-height:530px) {
   .walking #visit {
-    --stick-size:clamp(92px,24svh,108px);
+    --stick-size:min(clamp(108px,29svh,124px),max(92px,calc(100svh - 184px)));
     --map-size:56px;
   }
   .walking #visit #tour {bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px))}
@@ -956,7 +978,7 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
   .walking #visit #guide {font-size:11px;line-height:1.25;margin-top:4px}
 }
 @media (orientation:landscape) and (max-height:530px) and (max-width:559px) {
-  .walking.intro #visit header {left:calc(25% - 35px)}
+  .walking.intro #visit header {left:max(84px,calc(25% - 35px))}
 }
 
 @media (max-width:459px) and (max-height:460px) {
@@ -988,4 +1010,189 @@ body:has(#catChat[open]) .walking :is(#tour,.controls,header,.stations button,.p
   #priest .guestText {padding:7px 10px}
   #priest #line {font-size:14px;line-height:1.45;margin:6px 0}
   #priestTitle {font-size:21px}
+}
+
+#map #goldHint {color:#ffdf9d;font:700 12px/1.5 var(--mincho)}
+@media (orientation:portrait) and (max-height:460px) {
+  #map[open] {padding-top:2px}
+  #map #plan {margin-block:1px;height:216px}
+  #map #options {margin-top:0}
+}
+
+/* Keep the map and its close action between the seasonal line and home indicator. */
+#map[open] {
+  --map-height:calc(100svh - var(--seasonH) - env(safe-area-inset-bottom));
+  bottom:env(safe-area-inset-bottom);
+  max-height:var(--map-height);
+}
+@media (orientation:landscape) and (max-height:530px) {
+  #map[open] {grid-template-columns:minmax(209px,1.05fr) minmax(0,1fr)}
+  #map #plan {height:min(clamp(245px,75svh,320px),max(211px,calc(var(--map-height) - 10px)))}
+  #map #plan button {padding-inline:0;font-size:12px}
+  #map #plan button:is([data-place=gate],[data-place=entry]) {min-width:44px}
+  #map #mapTitle {font-size:16px;margin-bottom:0;gap:.5em;min-width:0}
+  #map #mapTitle::before,#map #mapTitle::after {width:2em}
+  #map p {font-size:12px;line-height:1.4;text-wrap:balance}
+  #map #options button {padding-inline:2px;gap:3px}
+}
+@media (orientation:portrait) and (max-height:460px) {
+  #map #mapTitle {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #map p {line-height:1.3}
+}
+@media (orientation:portrait) and (min-height:561px) and (max-height:650px) {
+  #map #plan {height:clamp(216px,calc(var(--map-height) - 249px),260px)}
+}
+
+/* The hint travels with the stamps but only appears while walking. */
+#miracleHint {display:none}
+.walking #visit #miracleHint {
+  position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);
+  display:block;padding:1px 16px 2px;white-space:nowrap;letter-spacing:.05em;
+  color:#ffdf9b;text-shadow:0 1px 3px #040718;
+  background:linear-gradient(90deg,transparent,#080f23ed 10% 90%,transparent);
+  font:700 clamp(12px,1.7svh,15px)/1.35 var(--mincho)
+}
+#miracleHint::before,#miracleHint::after {content:"✦";margin:0 .5em;font-size:.75em}
+.walking #visit #miracleHint.fulfilled {color:#fff5cd}
+@media (orientation:portrait),(min-height:531px) {
+  .walking.intro #visit header {top:calc(var(--pad-top) + 67px)}
+  .walking #visit #inspect:not([hidden]) {top:calc(var(--pad-top) + 66px)}
+}
+@media (orientation:landscape) and (max-height:530px) {
+  .walking.intro #visit #miracleHint {
+    left:0;transform:none;white-space:normal;width:100%;padding:2px;
+    letter-spacing:0;text-wrap:balance;font-size:12px
+  }
+  .walking #visit #miracleHint::before,.walking #visit #miracleHint::after {content:none}
+}
+/* The sky sits behind the controls, with no hit targets or input lock. */
+#goldShower {
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+  display:flex;justify-content:center;align-items:flex-start;gap:4px;
+  padding-top:max(21svh,108px)
+}
+main:not(.walking) #goldShower {display:none}
+#goldShower.miracle {
+  background:radial-gradient(ellipse at 50% 32%,#ffc44b6b,transparent 62%);
+  --sun-size:min(42vw,23svh,194px);
+  --sun-top:max(calc(var(--seasonH) + 74px),18svh)
+}
+#goldShower .fallingFruit {
+  width:clamp(21px,7vw,32px);height:auto;aspect-ratio:1;
+  filter:drop-shadow(0 0 4px #ffb421ad)
+}
+#goldShower .fallingFruit:has(use) {aspect-ratio:112/70;stroke:none}
+.dawn {
+  position:absolute;top:var(--sun-top);left:50%;transform:translateX(-50%);
+  z-index:1;display:grid;justify-items:center;gap:6px
+}
+.sunDisc {position:relative;width:var(--sun-size);height:var(--sun-size);isolation:isolate}
+.sunDisc::before,.sunDisc::after {
+  content:"";position:absolute;z-index:-1;inset:-80%;border-radius:50%;
+  background:radial-gradient(circle,#fff9ca 15%,#ffbe42b0 28%,#ff852a40 50%,transparent 68%)
+}
+.sunDisc::after {
+  background:repeating-conic-gradient(from -4deg,#ffec96ed 0 6deg,transparent 7deg 15deg);
+  mask-image:radial-gradient(circle,#000 27%,transparent 68%)
+}
+.sunDisc svg {width:100%;height:100%;stroke:none;filter:drop-shadow(0 0 9px #ffdb72)}
+.dawnText {display:grid;justify-items:center;gap:3px}
+.dawnText span {
+  font:700 clamp(13px,2svh,17px)/1.5 var(--mincho);color:#fff9e1;
+  text-shadow:0 1px 3px #0a0c18;white-space:nowrap;padding:1px 20px;
+  background:linear-gradient(90deg,transparent,#101225de 14% 86%,transparent)
+}
+.dawn strong {
+  display:block;padding:4px 1.45em 6px;white-space:nowrap;
+  font:700 clamp(15px,min(4.9vw,3svh),25px)/1.36 var(--mincho);
+  letter-spacing:.07em;color:#fff4c7;text-shadow:0 1px 2px #37100b;
+  background:linear-gradient(90deg,transparent,#6f1d11f5 12%,#8f2919 50%,#6f1d11f5 88%,transparent);
+  border-block:1px solid;border-image:linear-gradient(90deg,transparent,#ffc968,#fff6b6,#ffc968,transparent) 1
+}
+@media (orientation:portrait) and (max-height:600px) {
+  #goldShower.miracle {--sun-top:calc(var(--seasonH) + 65px);--sun-size:min(36vw,19svh)}
+  .dawn {gap:2px}
+  .dawn strong {padding-block:2px}
+}
+@media (orientation:landscape) and (max-height:530px) {
+  #goldShower.miracle {
+    --sun-top:calc(var(--seasonH) + 62px);
+    --sun-size:clamp(58px,calc(45svh - 79px),112px)
+  }
+  .dawn {display:flex;gap:0}
+  .dawn strong {padding-inline:1em;font-size:clamp(14px,3.2vw,19px)}
+  .walking #goldShower.miracle ~ #visit #notice {bottom:auto;top:12%;font-size:13px;width:60%}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #goldShower .fallingFruit {
+    position:absolute;top:0;animation:goldFall 3.2s cubic-bezier(.3,.12,.66,.74) both
+  }
+  #goldShower .fallingFruit:nth-child(even) {animation-name:goldDrift}
+  #goldShower.miracle {animation:dawnLight 7s both}
+  .sunDisc {animation:sunrise 1.45s cubic-bezier(.18,.75,.3,1) both}
+  .sunDisc::after {animation:rays 7s linear both}
+  .dawn strong {animation:dawnTitle .55s .75s both}
+  @keyframes goldFall {
+    from {transform:translate(-90%,-110%) rotate(-18deg)}
+    to {transform:translate(40%,105dvh) rotate(38deg)}
+  }
+  @keyframes goldDrift {
+    from {transform:translate(40%,-110%) rotate(18deg)}
+    to {transform:translate(-100%,105dvh) rotate(-35deg)}
+  }
+  @keyframes sunrise {
+    from {opacity:0;transform:translateY(18svh) scale(.65)}
+    to {opacity:1;transform:translateY(0) scale(1)}
+  }
+  @keyframes rays {to {transform:rotate(35deg)}}
+  @keyframes dawnLight {0%,100% {opacity:0} 9%,88% {opacity:1}}
+  @keyframes dawnTitle {from {opacity:0;transform:translateY(10px)}}
+}
+@media (prefers-reduced-motion:reduce) {
+  #goldShower.miracle {padding-top:calc(var(--sun-top) + var(--sun-size) + 85px)}
+}
+@media (prefers-reduced-motion:reduce) and (orientation:landscape) and (max-height:530px) {
+  #goldShower.miracle {padding-top:calc(var(--sun-top) + var(--sun-size) + 4px)}
+  #goldShower.miracle .fallingFruit {width:17px}
+}
+/* Leave the save warning legible on the smallest screens. */
+@media (max-height:600px) {
+  #goldShower.miracle:has(~ #visit #notice:not([hidden])) .dawnText {display:none}
+  #goldShower.miracle:has(~ #visit #notice:not([hidden])) .fallingFruit {max-width:18px}
+}
+@media (max-width:374px) {
+  .walking #visit #miracleHint {letter-spacing:0;padding-inline:6px}
+  #miracleHint::before,#miracleHint::after {content:none}
+}
+#map #goldHint.goldSeal {
+  display:inline-block;white-space:nowrap;margin:3px 0 1px;padding:1px 8px;
+  background:linear-gradient(125deg,#dfa038,#fff3b1 45%,#f3b938);
+  color:#661d12;border:3px double #832c11;outline:1px solid #ffd779;
+  border-radius:5px;font-weight:700;letter-spacing:.06em;line-height:1.32
+}
+#map .goldSeal::before,#map .goldSeal::after {content:'◆';font-size:.75em;margin:0 .45em}
+
+/* Adam's optional seal shares his existing modal and focus boundary. */
+.adamOptions,.sealActions {display:grid;align-items:center;grid-template-columns:1fr 1.25fr}
+#priest .adamOptions button {width:100%;font-size:clamp(14px,3.9vw,16px);padding:0 2px;white-space:nowrap}
+#priest .adamOptions button:focus-visible {outline-offset:-4px}
+#askSeal::before {content:"";width:10px;height:10px;border:2px double #ff7955;transform:rotate(-8deg);background:#c94330}
+#sealNote {font-size:14px;line-height:1.5;color:var(--paper)}
+#priest[open].hasSeal {display:block;width:min(94vw,438px);background:linear-gradient(145deg,#392139,#14152c 70%);text-align:center}
+#priest.hasSeal>.guestScene,#priest.hasSeal>.guestText {display:none}
+#sealView {padding:0 12px 10px}
+#sealTitle {font:700 22px/54px var(--mincho);letter-spacing:.16em;margin:0;outline:none}
+#sealPrint {display:block;margin:0 auto;box-shadow:0 2px 12px #09071870;width:min(100%,390px,max(108px,(100svh - var(--seasonH) - 172px)*.75));height:auto;aspect-ratio:3/4;object-fit:cover;object-position:50% 62.51%}
+#sealLine {margin:8px 0 0;color:var(--paper);font:500 clamp(13px,3.62vw,16px)/1.55 var(--mincho)}
+#sealLine b {color:var(--gold)}
+.sealActions {gap:6px;margin:10px auto 0;max-width:390px}
+#priest .sealActions>* {padding:0 4px;font-size:clamp(14px,3.8vw,16px);min-height:46px}
+@media (max-height:460px) and (min-width:520px) {
+  #priest[open].hasSeal {width:min(94vw,490px)}
+  #sealView {display:grid;grid-template-columns:56% 1fr;gap:8px;align-items:center;padding:10px}
+  #sealPrint {grid-area:1/1/4/2;width:min(100%,(100svh - var(--seasonH) - 42px)*.75)}
+  #sealTitle {align-self:end;line-height:1.3;padding-top:21px}
+  #sealLine {margin:0;align-self:center;font-size:14px;text-wrap:balance}
+  #sealLine b {display:block}
+  .sealActions {width:100%;grid-template-columns:1fr;align-self:start;margin:0}
 }

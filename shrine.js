@@ -26,19 +26,14 @@ function preparePaper() {
 }
 
 // A voluntary conversation never draws a ticket or advances the rites.
-const smallTalk = [
-  'りんごの雨、見たことあるか？',
-  '雪の中だと、赤が映えるよな。',
-  '俺は青りんごも好きだぞ。',
-];
-let chatIndex = 0;
 function sayAdam(text) {
   const reminder = ticket ? '\n引き直すと前の札は消えるぞ。\n残すなら先に画像を保存してな。' : '';
   $('#line').textContent = text + reminder;
 }
 function greetAdam() {
   if (sync() || wish.open || priest.open || !$('#ceremony').hidden) return;
-  if ($('#result').hidden && !walk?.enabled) return;
+  if ($('#result').hidden && (!walk?.enabled || !$('#talk').classList.contains('nearby'))) return;
+  resetSeal();
   sayAdam(ticket ? 'また来たな。もう一度引くか？' : 'よく来たな。俺はアダムだ。\nおみくじ、引いていくか？');
   $('#drawAtAdam').textContent = ticket ? 'もう一度引く' : 'おみくじを引く';
   $('#lastTicket').hidden = !ticket || !$('#result').hidden;
@@ -52,9 +47,78 @@ $('#lastTicket').onclick = () => {
 };
 $('#smallTalk')?.addEventListener('click', () => {
   if (sync()) return;
-  sayAdam(smallTalk[chatIndex]);
-  chatIndex = (chatIndex + 1) % smallTalk.length;
+  sayAdam('りんごの雨、見たことあるか？');
 });
+// The keepsake has no persistent state and never consumes a draw.
+const sealView = $('#sealView'), askSeal = $('#askSeal'), sealNote = $('#sealNote');
+let sealRequest = 0, sealUrl, sealRetry = 0;
+function resetSeal() {
+  if (!sealView || !askSeal) return;
+  sealRequest++;
+  if (sealUrl) URL.revokeObjectURL(sealUrl);
+  sealUrl = null;
+  $('#sealPrint').removeAttribute('src');
+  $('#saveSeal').removeAttribute('href');
+  askSeal.removeAttribute('aria-busy');
+  sealNote.hidden = true;
+  sealView.hidden = true;
+  priest.classList.remove('hasSeal');
+  priest.setAttribute('aria-labelledby','priestTitle');
+  priest.setAttribute('aria-describedby','line');
+}
+if (sealView && askSeal) {
+  askSeal.hidden = false;
+  priest.addEventListener('close', () => { if (!priest.open) resetSeal(); });
+  $('#sealBack').onclick = () => {
+    resetSeal();
+    askSeal.focus({preventScroll:true});
+  };
+  askSeal.onclick = async () => {
+    if (!priest.open || !sealView.hidden || askSeal.hasAttribute('aria-busy') || sync()) return;
+    const request = ++sealRequest, today = day, date = dateKey(today);
+    const current = () => request === sealRequest && priest.open && today === day;
+    askSeal.setAttribute('aria-busy','true');
+    const wait = setTimeout(() => {
+      if (!current()) return;
+      sealNote.textContent = '御朱印を書いています…';
+      sealNote.hidden = false;
+    }, 350);
+    try {
+      const url = './goshuin.js?v=4ea67d123cc1' + (sealRetry ? '&retry=' + sealRetry : '');
+      const {paintSeal, sealDate} = await import(url);
+      if (!current()) return;
+      const paper = document.createElement('canvas');
+      paintSeal(paper, date);
+      const file = await new Promise(resolve => paper.toBlob(resolve, 'image/png'));
+      if (!current() || sync() || !current()) return;
+      if (!file) throw Error('PNG');
+      sealUrl = URL.createObjectURL(file);
+      const img = $('#sealPrint');
+      img.alt = '双亜布留神社の御朱印。緑と赤のりんごの印、奉拝、' + sealDate(date);
+      img.src = sealUrl;
+      await img.decode();
+      if (!current()) return;
+      $('#saveSeal').href = sealUrl;
+      $('#saveSeal').download = '双亜布留神社-御朱印-' + date + '.png';
+      sealNote.hidden = true;
+      priest.classList.add('hasSeal');
+      priest.setAttribute('aria-labelledby','sealTitle');
+      priest.setAttribute('aria-describedby','sealLine');
+      sealView.hidden = false;
+      priest.scrollTop = 0;
+      $('#sealTitle').focus({preventScroll:true});
+    } catch {
+      if (!current()) return;
+      sealRetry++;
+      resetSeal();
+      sealNote.textContent = '御朱印を用意できませんでした。通信を確認して、もう一度お試しください。';
+      sealNote.hidden = false;
+    } finally {
+      clearTimeout(wait);
+      if (current()) askSeal.removeAttribute('aria-busy');
+    }
+  };
+}
 let day = dayNumber();
 let seed;
 let timer;
@@ -67,6 +131,30 @@ const downloads = [$('#download'), $('#saveFallback')];
 const wishKey = 'suien.double-apple-shrine.wish-day.v1';
 let wished = false;
 let ticket = 0;
+// Keep unsaved progress in this page only. Never change the persisted schema.
+let lastSaved = null;
+let ticketPending = false;
+let wishPending = false;
+let readBlocked = false;
+
+function updateWarning() {
+  const warning = $('#warning');
+  const text = ticketPending && wishPending ? '参拝とおみくじは未保存です。再読み込みで失われます。'
+    : ticketPending ? 'おみくじは未保存です。再読み込みで失われます。'
+    : wishPending ? '参拝の記録はこのページでのみ有効です。'
+    : readBlocked ? '保存済みのおみくじを読み込めません。' : '';
+  if (warning.textContent !== text) warning.textContent = text;
+  warning.hidden = !text;
+}
+
+function saveWish() {
+  try {
+    localStorage.setItem(wishKey, String(day));
+    wishPending = false;
+  } catch { wishPending = true; }
+  updateWarning();
+}
+
 function updateStamps(parent, fresh) {
   const strip = $('#stamps');
   if (strip.parentNode !== parent) {
@@ -87,7 +175,7 @@ function updateStamps(parent, fresh) {
     }
   }
   $('main').classList.toggle('apples', !!ticket && wished);
-  walk?.refresh();
+  walk?.refresh(fresh);
 }
 
 // Preserve the previous shrine's daily seal without ever storing a prayer.
@@ -112,8 +200,7 @@ $('#wishButton').onclick = () => {
     if (sync() || day !== today || $('#visit').hidden || priest.open) return;
     const fresh = !wished;
     wished = true;
-    try { localStorage.setItem(wishKey, String(day)); }
-    catch { $('#warning').hidden = false; }
+    saveWish();
     $('#invitation').hidden = true;
     wish.showModal();
     wish.scrollTop = 0;
@@ -139,7 +226,8 @@ wish.addEventListener('close', () => {
 
 function atCounter() {
   if (sync() || !$('#ceremony').hidden || wish.open) return;
-  if ($('#result').hidden && (!walk?.enabled || !$('#talk').classList.contains('nearby'))) return;
+  // A conversation already opened at the counter can finish during a GPU reset.
+  if (!priest.open || (sealView && !sealView.hidden) || ($('#result').hidden && !$('#talk').classList.contains('nearby'))) return;
   priest.close();
   beginDraw();
 }
@@ -159,18 +247,46 @@ function readState() {
       return state;
     }
   } catch (error) {
-    if (!(error instanceof SyntaxError)) $('#warning').hidden = false;
+    if (!(error instanceof SyntaxError)) return undefined;
   }
   return null;
 }
 
 function saveState() {
   seed ??= newSeed();
-  try {
-    localStorage.setItem(storageKey, JSON.stringify({ ...seed, day, step:ticket }));
-  } catch {
-    $('#warning').hidden = false;
+  const next = { ...seed, day, step:ticket };
+  ticketPending = true;
+  // A blocked read cannot establish whether another tab has moved on.
+  if (!readBlocked) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      lastSaved = next;
+      ticketPending = false;
+    } catch { /* Retry only while the stored result is still the same. */ }
   }
+  updateWarning();
+}
+
+function sameTicket(a, b) {
+  return a?.day === b?.day && a?.step === b?.step &&
+    a?.offset === b?.offset && a?.salt === b?.salt;
+}
+
+function syncTicket() {
+  const saved = readState();
+  readBlocked = saved === undefined;
+  if (readBlocked) return null;
+  if (ticketPending) {
+    if (sameTicket(saved, lastSaved)) {
+      saveState();
+      return null; // Don't restore the stale result, even if this retry worked.
+    }
+    // A different result for today wins. Don't repopulate cleared storage.
+    if (saved?.day !== day) return null;
+    ticketPending = false;
+  }
+  lastSaved = saved;
+  return saved;
 }
 
 function moveFocus(target) {
@@ -186,8 +302,9 @@ function endCeremony() {
 
 function prepareLogos() {
   for (const img of document.querySelectorAll('#promo img[data-src]')) {
-    img.src = img.dataset.src;
-    delete img.dataset.src;
+    if (img.hasAttribute('src') && (!img.complete || img.naturalWidth)) continue;
+    // Give failed images a fresh URL on the next draw, even in WebKit.
+    img.src = img.dataset.src + (img.hasAttribute('src') ? '?retry=' + revision : '');
   }
 }
 
@@ -227,7 +344,6 @@ function beginDraw() {
 
 function visit() {
   $('#guestChat').close();
-  $('#catChat')?.close();
   revision++;
   endCeremony();
   wish.close();
@@ -238,7 +354,7 @@ function visit() {
   news.open = false;
   dialog.close();
   $('.controls').append($('#message'), $('#warning'));
-  $('#warning').textContent = '保存できないため、今回の参拝のみ有効です。';
+  updateWarning();
   $('#result').hidden = true;
   $('#visit').hidden = false;
   $('main').dataset.view = 'visit';
@@ -276,11 +392,13 @@ async function showResult(first=false, drawnHere=false) {
   walk?.setView(false);
   dialog.close();
   $('#hint').after($('#warning'));
-  $('#warning').textContent = 'このブラウザには結果を保存できません。ページを開いている間のみ有効です。';
+  updateWarning();
   const date = dateKey(day);
   const tied = ticket === TIED;
   const fortune = resultFor(dailyTicket(day, seed), tied);
   const { rank, title, message, flavor, item } = fortune;
+  // Only a finished draw in this tab starts the lantern procession.
+  walk?.afterDraw?.(drawnHere,rank==='大吉');
   clearImage();
   $('#visit').hidden = true;
   $('#result').hidden = false;
@@ -377,18 +495,45 @@ function placeSeason() {
 new MutationObserver(placeSeason).observe(document.body,{
   attributes:true, attributeFilter:['open'], subtree:true
 });
+// Scheduled JST hour on 1 January. This controls the schedule text and
+// its cutoff together. It never indicates that a deployment succeeded.
+const vsHourJST = 21;
+const newYear = Date.parse('2027-01-01T00:00:00+09:00');
+const vsCutoff = newYear + vsHourJST * 3_600_000;
+const endGreeting = Date.parse('2027-01-02T00:00:00+09:00');
+
 function yearClock(now) {
   clearTimeout(seasonTick);
-  // This event has one fixed deadline. Never roll into a countdown for 2028.
-  const newYear = Date.parse('2027-01-01T00:00:00+09:00');
   const remaining = Math.ceil((newYear - now) / 1000);
-  season.hidden = remaining <= 0;
+  const greeting = now >= newYear && now < endGreeting;
+  season.hidden = now >= endGreeting;
   document.documentElement.classList.toggle('festive', !season.hidden);
   season.classList.toggle('lastTen', remaining > 0 && remaining <= 10);
+  season.classList.toggle('greeting', greeting);
+  season.setAttribute('role', greeting ? 'note' : 'timer');
   if (season.hidden) {
     season.textContent = '';
-    if (now >= newYear && now < newYear + 60000) celebrate('2027');
+    finishCheer();
+    return;
+  }
+  if (greeting) {
+    const announce = now < vsCutoff;
+    const message = '新年明けましておめでとうございます';
+    const schedule = announce ? `本日${vsHourJST}時に水煙VSリリース予定` : '';
+    if (season.textContent !== message + schedule) {
+      season.textContent = message;
+      if (announce) {
+        const line = document.createElement('span');
+        line.textContent = schedule;
+        season.append(line);
+      }
+    }
+    if (now < newYear + 60000) celebrate('2027');
     else finishCheer();
+    // sync() already covers JST midnight, focus, pageshow and tab visibility.
+    if (announce && !document.hidden) {
+      seasonTick = setTimeout(() => yearClock(Date.now()), vsCutoff - now);
+    }
     return;
   }
   finishCheer();
@@ -415,10 +560,10 @@ function sync() {
   day = nextDay;
   yearClock(now);
   timer = setTimeout(sync, untilMidnight(now) + 20);
-  const saved = readState();
   const previousWish = wished;
   if (changed) {
     $('#guestChat').close();
+    ticketPending = wishPending = false;
     wished = false;
     ticket = 0;
     if ($('#visit').hidden) walk?.reset();
@@ -426,7 +571,14 @@ function sync() {
     clearImage();
     $('#message').textContent = '日付が変わりました。今日も参拝できます。';
   }
-  try { wished ||= localStorage.getItem(wishKey) === String(day); } catch {}
+  const saved = syncTicket();
+  try {
+    if (localStorage.getItem(wishKey) === String(day)) {
+      wished = true;
+      wishPending = false;
+    } else if (wishPending) saveWish();
+  } catch { /* Keep any local seal until the day changes. */ }
+  updateWarning();
   if (saved && saved.day !== day && !seed) seed = {offset:saved.offset, salt:saved.salt};
   if (saved?.day === day) {
     if (saved.step !== ticket || saved.offset !== seed?.offset || saved.salt !== seed?.salt) {
@@ -570,8 +722,10 @@ if (face) {
   face.addEventListener('load',updateFace);
   updateFace();
 }
-let starting=false, attempts=0, moduleFailed=false;
-function offerRetry(reload=false) {
+let starting=false, attempts=0, failed=false;
+function offerRetry() {
+  const reload=failed;
+  failed=true;
   $('main').classList.remove('arriving');
   retry3d.hidden = false;
   if (reload) {
@@ -582,12 +736,14 @@ function offerRetry(reload=false) {
     retry3d.onclick = () => whenFree(startWalk);
   }
 }
-function walkedIn() {
+function walkedIn(restoreFocus) {
+  failed=false;
   $('main').classList.remove('arriving');
   retry3d.hidden = true;
+  if (restoreFocus && !$('#visit').hidden && !document.querySelector('dialog[open]')) $('#mapButton').focus({preventScroll:true});
 }
 document.addEventListener('shrine-retry', () => {
-  offerRetry(false);
+  offerRetry();
 });
 setupGuests(() => !$('#visit').hidden && !$('#visit').inert && !!walk?.enabled && !sync());
 if (!sync()) visit();
@@ -612,16 +768,18 @@ function whenFree(resume) {
 
 async function startWalk() {
   if (starting || (walk?.enabled && walk?.ready)) return;
-  if (!$('#catChat')) {
-    offerRetry(true);
+  if (!$('#goldStamp') || !$('.tour-actions')) {
+    failed=true;
+    offerRetry();
     return;
   }
+  // Disabling the focused retry button can move focus to the document body.
+  const restoreFocus=document.activeElement===retry3d;
   starting=retry3d.disabled=true;
-  let needReload=false;
   try {
     if (walk) {
-      if (!walk.retry) { location.reload(); return; }
-      if (walk.retry()) { walkedIn(); return; }
+      if (!walk.retry) { failed=true; offerRetry(); return; }
+      if (walk.retry()) { walkedIn(restoreFocus); return; }
     } else {
       // Only the scene code is required. A damaged font or portrait must
       // never hold the entire visit on the loading illustration.
@@ -631,13 +789,7 @@ async function startWalk() {
       ]);
       const module=attempts++ ? import('./walk.js?retry='+attempts) : import('./walk.js');
       const [{openGrounds}]=await Promise.all([
-        withinTime(module,10000).catch(error => {
-          // Some engines cache a failed nested module for this document.
-          // Only a deliberate tap can reload; never interrupt a visit.
-          if (moduleFailed) needReload=true;
-          moduleFailed=true;
-          throw error;
-        }), withinTime(assets,1400).catch(() => {})
+        withinTime(module,10000), withinTime(assets,1400).catch(() => {})
       ]);
       if ($('#visit').inert || document.querySelector('dialog[open]')) {
         await new Promise(whenFree);
@@ -645,7 +797,7 @@ async function startWalk() {
       walk=openGrounds(reduced, () => wished, () => !!ticket, sound);
       if (walk) {
         walk.setView(!$('#visit').hidden);
-        walkedIn();
+        walkedIn(restoreFocus);
         return;
       }
     }
@@ -654,7 +806,9 @@ async function startWalk() {
   } finally {
     starting=retry3d.disabled=false;
   }
-  offerRetry(needReload);
+  // A second failure can be a cached module or a permanently lost context.
+  // Never reload without an explicit tap.
+  offerRetry();
 }
 
 retry3d.onclick=()=>whenFree(startWalk);

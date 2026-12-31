@@ -1,10 +1,10 @@
 // The standing illustration stays upright. Only the part visible
 // above the solid counter is built, including a margin for a diagonal view.
-const standWidth=1.846, standTop=2.565;
+export const standWidth=1.846, standTop=2.565, standBottom=.842;
 export const host={x:4.66,z:-3.764};
 export const shopSign={x:4.65,y:2.91,z:-2.71,hw:.987,hh:.303};
 export function placePriest(g,x,z) {
-  const w=standWidth/2, bottom=.842;
+  const w=standWidth/2, bottom=standBottom;
   const crop=(standTop-bottom)/(standWidth*1.5);
   const a=[x-w,bottom,z], b=[x+w,bottom,z], c=[x+w,standTop,z], d=[x-w,standTop,z];
   g.cloth(a,b,c,[0,crop],[1,crop],[1,0]);
@@ -15,7 +15,9 @@ export function placePriest(g,x,z) {
 // the shoulders never pass through the screen or the lacquered counter.
 export function standAxis(eye) {
   const angle=Math.atan2(eye.x-host.x,Math.max(.39,eye.z-host.z));
-  const a=.492*Math.tanh(1.77*angle);
+  // A quieter stance when the visitor is still across the courtyard.
+  const greeting=Math.max(0,Math.min(1,(6-Math.hypot(eye.x-host.x,eye.z-host.z))*.29));
+  const a=(.29+.202*greeting)*Math.tanh(1.77*angle);
   return [Math.cos(a)*standWidth,-Math.sin(a)*standWidth];
 }
 

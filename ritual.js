@@ -1,4 +1,4 @@
-// Default on, but wait for an actual visit gesture before creating any audio.
+// Wait for the sound button unless the browser accepts ambient mixing.
 // An explicit mute takes priority, including on the first tap.
 // Original procedural cat voice. No recordings, imported samples or remote assets.
 function catVoice(context,output,pan,level) {
@@ -69,7 +69,7 @@ export function ritualEffects(button) {
     off: ['音をオン','音楽と効果音を再生します。'],
     waiting: ['音オン','操作すると音が出ます。押すと消音します。'],
     loading: ['読込中','もう一度押すと音をオフにします。'],
-    on: ['音オン','もう一度押すと音をオフにします。'],
+    on: ['音オン','小さめの音で再生中。押すと消音します。'],
     paused: ['再開','音が中断されました。押して再開できます。'],
     error: ['再試行','音楽を読み込めませんでした。もう一度お試しください。'],
     unsupported: ['音非対応','このブラウザでは音を再生できません。'],
@@ -78,6 +78,29 @@ export function ritualEffects(button) {
   const muteKey='suien.double-apple-shrine.muted.v1';
   let wanted=!!Context, away=false, state, generation=0, watchdog;
   try { if(localStorage.getItem(muteKey)==='1') wanted=false; } catch {}
+  // A browser cannot reliably report what other apps are playing.
+  // Keep the whole shrine mix low, including short effects and cat calls.
+  const quietGain=.184;
+  let blurred=false;
+  let session;
+  try { session=window.navigator?.audioSession; } catch {}
+  function preferAmbient() {
+    if(!session) return false;
+    try {
+      if(session.type!=='ambient') session.type='ambient';
+      return session.type==='ambient';
+    } catch { return false; }
+  }
+  // No new stored preference. Unsupported browsers start with the speaker off.
+  if(wanted && !preferAmbient()) wanted=false;
+  function interrupted() {
+    try { return session?.state==='interrupted'; } catch { return false; }
+  }
+  function level() { return blurred ? quietGain*.25 : quietGain; }
+  function focusChanged(awayFromWindow) {
+    blurred=awayFromWindow;
+    if(output) output.gain.setTargetAtTime(level(),context.currentTime,blurred ? .06 : .25);
+  }
   let position=0, started=0;
   const visible=()=>!document.hidden && !away;
   const enabled=()=>state==='on' && context.state==='running' && visible();
@@ -94,7 +117,7 @@ export function ritualEffects(button) {
       control.title=selected?'音を消す':text;
       control.setAttribute('aria-label',text+'。'+description);
     }
-    if(hint) hint.textContent=state==='on'?'音が出ないときはタブや端末の消音を確認。':description;
+    if(hint) hint.textContent=description;
   }
   const balance=pan=>Number.isFinite(pan) ? Math.max(-1,Math.min(1,pan)) : 0;
   const loudness=level=>Number.isFinite(level) ? Math.max(0,Math.min(1,level)) : 0;
@@ -239,31 +262,37 @@ export function ritualEffects(button) {
       wanted=false;
     }
     display(next);
+    releaseAudio(context);
   }
   function off() {
     silence('off');
     try { localStorage.setItem(muteKey,'1'); } catch {}
   }
 
-  function recover() {
-    if(wanted && state==='paused' && visible()) activate(false);
+  function releaseAudio(ctx) {
+    // Disconnecting the mix alone can leave an active audio session.
+    if(!ctx || ctx.state==='closed' || ctx.state==='suspended') return;
+    try { ctx.suspend().catch(()=>{}); } catch {}
   }
 
   function watchContext(ctx) {
     ctx.addEventListener('statechange',()=>{
-      if(context!==ctx || !wanted || !visible()) return;
-      if(ctx.state==='running') {
-        recover();
-      } else if(state==='on') {
-        // Safari can report "interrupted" on an audio route or app change.
-        silence('paused');
-        if(ctx.state!=='closed') recover();
+      if(context!==ctx) return;
+      if(state!=='loading' && state!=='on') {
+        // A delayed resume may arrive after the user muted the game.
+        if(ctx.state==='running') releaseAudio(ctx);
+        return;
       }
+      if(ctx.state==='interrupted' || ctx.state==='closed' ||
+          (state==='on' && ctx.state!=='running')) silence('paused');
     });
   }
 
   async function activate(tapped) {
     if(!visible()) return;
+    if(!preferAmbient() && !tapped) return silence('off');
+    if(interrupted()) return silence('paused');
+    const chime=tapped && state==='off';
     wanted=true;
     const id=++generation;
     const current=()=>id===generation && visible();
@@ -284,16 +313,16 @@ export function ritualEffects(button) {
         for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
       }
       output=ctx.createGain();
-      output.gain.value=.52;
+      output.gain.value=level();
       output.connect(ctx.destination);
-      if(tapped) {
+      if(chime) {
         burst(ctx.currentTime,.12,.18,1100);
         resonance(ctx.currentTime,.18,.12,1080,960);
       }
       await resume;
       if(!current()) return;
       clearTimeout(watchdog);
-      if(ctx.state!=='running') return silence('paused');
+      if(ctx.state!=='running' || interrupted()) return silence('paused');
       let buffer;
       try { buffer=await loadTrack(ctx); }
       catch {
@@ -301,7 +330,7 @@ export function ritualEffects(button) {
         return;
       }
       if(!current()) return;
-      if(ctx.state!=='running') return silence('paused');
+      if(ctx.state!=='running' || interrupted()) return silence('paused');
       const source=ctx.createBufferSource();
       source.buffer=buffer;
       source.loop=true;
@@ -309,7 +338,7 @@ export function ritualEffects(button) {
       // This particular MP3 peaks at -14.9 dBFS. Leave headroom for effects.
       // Ease in the loop without changing the balance of music and effects.
       bed.gain.setValueAtTime(0,ctx.currentTime);
-      bed.gain.linearRampToValueAtTime(1.35,ctx.currentTime+.8);
+      bed.gain.linearRampToValueAtTime(1.35,ctx.currentTime+1.8);
       source.connect(bed).connect(output);
       started=ctx.currentTime;
       source.start(0,position);
@@ -337,7 +366,9 @@ export function ritualEffects(button) {
     };
   }
   function unlock(event) {
-    if(!event.isTrusted || !wanted || !visible() || (state!=='waiting' && state!=='paused')) return;
+    if(!event.isTrusted || !wanted || !visible() || state!=='waiting') return;
+    // Wait for the grounds, where the visitor can mute the sound again.
+    if(!document.querySelector('main.walking #visit:not([hidden]):not([inert]) #soundQuick')) return;
     // Movement keys still walk when the sound button has keyboard focus.
     const toggling=event.type!=='keydown' || event.code==='Space' || event.code==='Enter';
     if(toggling && buttons.some(control=>control.contains(event.target))) return;
@@ -351,12 +382,20 @@ export function ritualEffects(button) {
   const gestures=window.PointerEvent ? ['pointerdown','pointerup','click','keydown'] : ['touchend','click','keydown'];
   for(const name of gestures) document.addEventListener(name,unlock,{capture:true,passive:true});
   display(!Context?'unsupported':wanted?'waiting':'off');
-  function background() {
-    if(wanted && state!=='paused' && state!=='waiting') silence('paused');
+  // Do not compete for audio focus on return. Only the sound controls
+  // may restart a paused session, even if the OS reports running again.
+  function pause() {
+    if(state==='on' || state==='loading') silence('paused');
   }
-  document.addEventListener('visibilitychange',()=>document.hidden?background():recover());
-  window.addEventListener('pagehide',()=>{ away=true; background(); });
-  window.addEventListener('pageshow',()=>{ away=false; recover(); });
-  window.addEventListener('focus',recover);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) pause(); });
+  window.addEventListener('pagehide',()=>{ away=true; pause(); });
+  window.addEventListener('pageshow',()=>{ away=false; });
+  window.addEventListener('blur',()=>focusChanged(true));
+  window.addEventListener('focus',()=>focusChanged(false));
+  if(session) {
+    try {
+      session.addEventListener('statechange',()=>{ if(interrupted()) pause(); });
+    } catch {}
+  }
   return {play,off,meow,aim,hush,stamp,coin,lot,get enabled(){return enabled();}};
 }

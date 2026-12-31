@@ -1,3 +1,4 @@
+import { snowProps, snowKittens } from './snowplay.js';
 import { makeMesh } from './mesh.js';
 
 // Sound and rendering use the same metres in the shrine coordinate system.
@@ -118,6 +119,7 @@ function kitten(walking) {
     }
   }
 
+  const headCount=g.positions.length/12;
   // A single continuous, curved tail. The rings follow its tangent.
   const curve=walking ?
     [[0,.235,-.161],[.019,.312,-.259],[.04,.424,-.324],[.063,.544,-.333],
@@ -184,7 +186,7 @@ function kitten(walking) {
   // The colour shader shades a soft contact patch; discard outside the ellipse.
   const w=.397,d=walking?.493:.397;
   g.patch([-w,.003,-d],[-w,.003,d],[w,.003,d],[w,.003,-d],'#312436',10);
-  return {data:g.positions,movingCount};
+  return {data:g.positions,movingCount,headCount};
 }
 
 export const catVertex=`
@@ -208,6 +210,12 @@ void main(){
   vec3 p=pos, N=normal;
   loc=pos;
   fur=color.rgb;
+  if(part>=16) {
+    norm=N;
+    towards=eye-p;
+    gl_Position=project(p);
+    return;
+  }
   // One pair, drawn together in the cat pass. A shadow stays on the snow.
   if(part>=12) {
     vec4 fruit=(part==12||part==14)?pet:glance;
@@ -268,7 +276,6 @@ in vec3 towards;
 flat in int part;
 flat in float walking;
 uniform sampler2D muzzle;
-uniform float wink;
 out vec4 frag;
 // One translucent plane per animal. Move each soft patch with its paw
 // and reduce the contact shadow as the foot lifts from the stone.
@@ -278,6 +285,11 @@ float pool(vec2 p,vec2 size){
   return k*k;
 }
 void main(){
+  if(part>=16) {
+    float light=max(0.,dot(normalize(norm),normalize(vec3(-.39,.75,.59))));
+    frag=vec4(fur*(part==16?1.:.64+.46*light),1.);
+    return;
+  }
   if(part>=14) {
     float a=.76*pool(loc.xz,vec2(.19))*(1.-smoothstep(.08,.68,loc.y));
     if(a<.005) discard;
@@ -331,12 +343,7 @@ void main(){
   }
   if(part==2){
     vec2 face=vec2(.5)+loc.xy*vec2(2.5,-2.5);
-    float eye=abs(face.x-.5)-.18;
-    float y=face.y-.465;
-    float fold=wink*(1.-smoothstep(.078,.125,abs(eye)))*(1.-smoothstep(.056,.113,abs(y)));
-    face.y+=fold*sign(y)*min(.065,abs(y)*5.);
     vec3 cheek=texture(muzzle,face).rgb;
-    if(fold>.7) cheek=mix(cheek,vec3(.22,.094,.095),1.-smoothstep(.005,.012,abs(y+.007-1.15*eye*eye)));
     float comb=.004*cos(301.*loc.y)+.008*sin(122.*loc.y+loc.x*28.);
     float ridge=loc.x+.019*sin(26.*loc.y+14.*loc.z)+.037*loc.z+comb;
     vec3 back=mix(vec3(.805,.217,.262),vec3(.64,.71,.29),smoothstep(-.009,.012,ridge));
@@ -422,20 +429,20 @@ function landing(gl,location,age,second) {
   gl.uniform4f(location,x,height,second?-2.531:-2.61,angle);
 }
 
-// The approach and sound still use the same path. The head, eyelids and
+// The approach and sound still use the same path. The head and
 // tail are posed separately and have a fixed resting pose in calm mode.
 export function shrineCats(gl,pipeline,buffer,texture) {
   const program=pipeline(catVertex,catFragment);
   texture(6,0,tabbyFace());
   const models=[false,true].map(walking=>{
-    const {data,movingCount}=kitten(walking);
-    return {movingCount,vao:buffer(data,[3,3,4,2]),count:data.length/12};
+    const {data,movingCount,headCount}=kitten(walking);
+    return {movingCount,headCount,vao:buffer(data,[3,3,4,2]),count:data.length/12};
   });
   let distance=0,lastTime=null;
-  let fruit;
+  let fruit,props;
   // Measured in active seconds, per cat. Re-entering the view, resizing
   // and taking a photo must not restart the arrival.
-  const ages=[-1,-1,-1];
+  const ages=[-1,-1,-1,-1];
   function update(camera,time,reduce,basis,fov,apples) {
     const firstFrame=lastTime==null;
     const dt=firstFrame?0:Math.max(0,Math.min(.25,time-lastTime));
@@ -450,42 +457,47 @@ export function shrineCats(gl,pipeline,buffer,texture) {
     if(!apples) ages.fill(-1);
     else if(reduce || firstFrame) ages.fill(3);
     else for(let i=0;i<ages.length;i++) if(ages[i]>=0) ages[i]=Math.min(3,ages[i]+dt);
+    const stage=camera.snowStage??0;
     const visible=[];
     let live=false;
-    function place(which,index,[x,z],yaw,size,walk=false,perch=0) {
+    function place(which,index,[x,z],yaw,size,walk=false,perch=0,peek=false) {
       const dx=x-camera.x,dz=z-camera.z;
       const height=perch+.37-camera.y;
       const depth=basis[2]*dx+basis[5]*height+basis[8]*dz;
-      // Include the falling fruit right of the crate even at a frame edge.
-      const margin=apples && which===2 ? 1.45 : 0;
+      // Include the paired fruit and the pawprints near a frame edge.
+      const margin=apples && which===2 ? 1.45 :
+        which===3 && stage ? Math.hypot(1,fov[0])*1.16 : 0;
       if(depth<-.6-margin || depth>10+margin ||
          Math.abs(dx*basis[0]+dz*basis[6])>depth*fov[0]+.66+margin ||
          Math.abs(dx*basis[1]+height*basis[4]+dz*basis[7])>depth*fov[1]+.71+margin)return;
       // Store distant animals with the scenery. Only nearby, visible
-      // cats need a moving head, eyelids, tail and a writable depth layer.
+      // cats need a moving head and tail, and a writable depth layer.
       const awake=!reduce && Math.hypot(dx,dz)<4.82;
       // The gate cats can look up from the entrance, then cache their pose.
       if(apples && ages[which]<0 && (which!==2 || awake)) ages[which]=0;
       const reacting=ages[which]>=0 && ages[which]<3;
       live=live || awake || reacting || (which===1 && walking);
-      visible.push({which,index,x,z,yaw,size,walk,perch,awake,dx,dz});
+      visible.push({which,index,x,z,yaw,size,walk,perch,awake,dx,dz,peek});
     }
     const [sitting,visitor,counter]=catPlaces(distance);
     place(0,0,sitting,.22,1.06);
     place(1,1,visitor,-.08,1,walking);
     place(2,0,counter,.34,.985,false,.586);
+    const {x,z,yaw,size,perch,peek}=snowKittens[stage];
+    place(3,0,[x,z],yaw,size,false,perch,peek);
     // With a fixed camera the only moving paws are the approaching visitor.
     // Do not store its start pose even if the first time step is zero.
     // Splitting a small, distant animal adds work for little saving.
     const cacheBody=live && (!approaching || distance===1.47) &&
       visible.some(({dx,dz})=>dx*dx+dz*dz<9);
-    return {distance,visible,live,cacheBody};
+    return {distance,visible,live,cacheBody,stage};
   }
   function draw(camera,basis,fov,time,state,layer='all') {
     if(!state.visible.length)return;
     program(camera,basis,fov,time,0);
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-    for(const {which,index,x,z,yaw,size,walk,perch,awake,dx,dz} of state.visible) {
+    for(const {which,index,x,z,yaw,size,walk,perch,awake,dx,dz,peek} of state.visible) {
+      if(peek && layer==='body') continue;
       const a=Math.atan2(-dx,-dz)-yaw,dist=Math.hypot(dx,dz);
       const facing=Math.atan2(Math.sin(a),Math.cos(a));
       const interest=Math.max(0,Math.min(1,2.55-Math.abs(facing)));
@@ -494,7 +506,6 @@ export function shrineCats(gl,pipeline,buffer,texture) {
       const angle=Math.min(.635,Math.max(-.635,facing*.76))*interest+glance;
       const tilt=Math.min(.51,Math.max(-.06,Math.atan2(camera.y-perch-(index?.37:.46)*size,dist)*.67));
       const flick=awake?.031*Math.sin(t*(walk?7:2.1)):0;
-      const eyelids=awake?Math.max(0,1-Math.abs((t%5.3)-2.15)*7.4):0;
       gl.uniform4f(program.pet,x,z,yaw,size);
       gl.uniform2f(program.gait,state.distance*18,walk?1:0);
       const age=ages[which];
@@ -502,12 +513,19 @@ export function shrineCats(gl,pipeline,buffer,texture) {
       const lift=look*look*(3-2*look);
       const sky=.51+(awake?.09*Math.cos(t*1.35):0);
       gl.uniform4f(program.glance,index,angle,tilt+(sky-tilt)*lift,flick);
-      gl.uniform1f(program.wink,eyelids);
       gl.bindVertexArray(models[index].vao);
       gl.vertexAttrib1f(4,perch);
-      const {movingCount,count}=models[index];
+      const {movingCount,count,headCount}=models[index];
       const first=layer==='body'?movingCount:0;
-      gl.drawArrays(gl.TRIANGLES,first,(layer==='gesture'?movingCount:count)-first);
+      gl.drawArrays(gl.TRIANGLES,first,(peek?headCount:layer==='gesture'?movingCount:count)-first);
+    }
+    if(layer!=='gesture' && state.stage && state.visible.some(o=>o.which===3)) {
+      if(!props) {
+        const {data,counts}=snowProps(makeMesh(24000));
+        props={vao:buffer(data,[3,3,4,2]),counts};
+      }
+      gl.bindVertexArray(props.vao);
+      gl.drawArrays(gl.TRIANGLES,0,props.counts[state.stage]);
     }
     if(layer!=='body' && ages[2]>=0 && state.visible.some(o=>o.which===2)) {
       fruit??=windfalls(buffer);
