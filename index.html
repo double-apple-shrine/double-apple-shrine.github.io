@@ -8,7 +8,7 @@
   <meta name="description" content="水煙前線の双亜布留神社（ダブルアップル神社）でオンライン初詣。拝殿で参拝、神主アダムのもとでおみくじを。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="shrine.css?v=ddd2dedf1fd1">
-  <link rel="stylesheet" href="walk.css?v=4be4fe38e3a4">
+  <link rel="stylesheet" href="walk.css?v=976b16fc4cb0">
   <script type="importmap">
   {
     "imports": {
@@ -322,13 +322,15 @@
       <div class="guestPlace">おみくじ処</div>
       <h2 id="priestTitle"><span>神主</span>アダム</h2>
       <p id="line" aria-live="polite"></p>
-      <button id="drawAtAdam" type="button" class="primary">おみくじを引く</button>
       <div class="adamOptions">
-        <button id="smallTalk" type="button" class="plain" aria-controls="line">雑談する</button>
-        <button id="askSeal" hidden type="button" class="plain" aria-controls="sealView">御朱印をもらう</button>
+        <button id="drawAtAdam" type="button" class="primary">おみくじを引く</button>
+        <button id="askSeal" hidden type="button" class="primary" aria-controls="sealView">御朱印をもらう</button>
       </div>
       <p id="sealNote" role="status" hidden></p>
-      <form method="dialog" id="priestEnd"><button class="plain" type="button" id="lastTicket" hidden>前の結果を見る</button></form>
+      <form method="dialog" id="priestEnd">
+        <button id="smallTalk" type="button" class="plain" aria-controls="line">雑談する</button>
+        <button class="plain" type="button" id="lastTicket" hidden>前の結果を見る</button>
+      </form>
     </div>
     <section id="sealView" hidden>
       <h2 id="sealTitle" tabindex="-1">御朱印</h2>
