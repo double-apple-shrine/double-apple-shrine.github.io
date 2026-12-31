@@ -2,7 +2,7 @@
 const smallLuck = {
   rank: '小吉', slug: 'shokichi', title: 'りんごの手品',
   message: 'スパイスの香りがりんごに変身。皮をむく手間が省けました。',
-  flavor: 'ダブルアップル', item: 'Two Apple Gold トゥーアップルゴールド JiBiAR',
+  flavor: 'ダブルアップル', item: 'JiBiAR / TWO APPLE GOLD',
 };
 
 export const fortunes = [
