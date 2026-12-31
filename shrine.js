@@ -394,7 +394,7 @@ async function showResult(first=false, drawnHere=false) {
   $('#tie').hidden = rank !== '凶';
   $('#today').textContent = tied ? '凶を結んで小吉に' : '今日のおみくじ';
   $('#details').replaceChildren();
-  for (const line of [date, rank + '「' + title + '」', message, '今日のフレーバー　' + flavor, 'ラッキー炭の置き方　' + item]) {
+  for (const line of [date, rank + '「' + title + '」', message, 'おすすめフレーバー　' + flavor, 'ラッキーアイテム　' + item]) {
     const el = document.createElement(line.startsWith(rank) ? 'h3' : 'p');
     el.textContent = line;
     $('#details').append(el);
