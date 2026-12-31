@@ -641,7 +641,6 @@ main.arriving:not([data-view=result]) {width:min(100%,1180px)}
   #priest .guestText {position:relative;padding:7px 14px}
   #priest .guestPlace {display:none}
   #priest #line {margin-block:11px 6px}
-  #priest #priestEnd {position:absolute;right:52px;top:4px}
   #priest .plain {font-size:13px;padding:0 5px}
   #priestTitle {font-size:21px}
   #guestChat .guestPlace {display:none}
@@ -1173,10 +1172,15 @@ main:not(.walking) #goldShower {display:none}
 #map .goldSeal::before,#map .goldSeal::after {content:'◆';font-size:.75em;margin:0 .45em}
 
 /* Adam's optional seal shares his existing modal and focus boundary. */
-.adamOptions,.sealActions {display:grid;align-items:center;grid-template-columns:1fr 1.25fr}
-#priest .adamOptions button {width:100%;font-size:clamp(14px,3.9vw,16px);padding:0 2px;white-space:nowrap}
-#priest .adamOptions button:focus-visible {outline-offset:-4px}
-#askSeal::before {content:"";width:10px;height:10px;border:2px double #ff7955;transform:rotate(-8deg);background:#c94330}
+.adamOptions {container-type:inline-size;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.adamOptions:has(#askSeal[hidden]) {grid-template-columns:1fr}
+#priest .adamOptions button {width:100%;min-height:48px;padding:0 3px;font-size:14px;font-size:clamp(13px,5.35cqw,17px);letter-spacing:.01em;white-space:nowrap}
+#askSeal::before {background:linear-gradient(170deg,#21604e,#12443b 68%,#0d302d)}
+#askSeal {text-shadow:0 1px 3px #0a2720}
+#priest #priestEnd {container-type:inline-size;position:static;display:flex;align-items:center;justify-content:center;gap:6px}
+#priest #priestEnd button {flex:1;min-height:44px;padding:0 2px;font-size:14px;font-size:clamp(13px,5cqw,16px);white-space:nowrap}
+#priest #priestEnd button:focus-visible {outline-offset:-4px}
+.sealActions {display:grid;align-items:center;grid-template-columns:1fr 1.25fr}
 #sealNote {font-size:14px;line-height:1.5;color:var(--paper)}
 #priest[open].hasSeal {display:block;width:min(94vw,438px);background:linear-gradient(145deg,#392139,#14152c 70%);text-align:center}
 #priest.hasSeal>.guestScene,#priest.hasSeal>.guestText {display:none}
@@ -1187,7 +1191,7 @@ main:not(.walking) #goldShower {display:none}
 #sealLine b {color:var(--gold)}
 .sealActions {gap:6px;margin:10px auto 0;max-width:390px}
 #priest .sealActions>* {padding:0 4px;font-size:clamp(14px,3.8vw,16px);min-height:46px}
-@media (max-height:460px) and (min-width:520px) {
+@media (max-height:460px) and (min-width:420px) {
   #priest[open].hasSeal {width:min(94vw,490px)}
   #sealView {display:grid;grid-template-columns:56% 1fr;gap:8px;align-items:center;padding:10px}
   #sealPrint {grid-area:1/1/4/2;width:min(100%,(100svh - var(--seasonH) - 42px)*.75)}
