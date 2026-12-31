@@ -1,4 +1,4 @@
-// The displayed image, download and Web Share file all come from this one PNG.
+// The X preview uses the same slip as the download, without a personal date.
 export async function renderCard(art, date, fortune, tied) {
   // A missing display font should not prevent saving a legible slip.
   const typeface = Promise.resolve().then(() => document.fonts.load('700 54px Shrine')).catch(() => {});
@@ -22,11 +22,16 @@ export async function renderCard(art, date, fortune, tied) {
   paper.addColorStop(1, '#f9e7c3');
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, 1080, 1500);
-  ctx.save();
-  ctx.translate(1080, 0);
-  ctx.scale(-1, 1);
-  ctx.drawImage(art, 0, 583, 1024, 303, 0, 0, 1080, 320);
-  ctx.restore();
+  if (date) {
+    ctx.save();
+    ctx.translate(1080, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(art, 0, 583, 1024, 303, 0, 0, 1080, 320);
+    ctx.restore();
+  } else {
+    // The static preview uses the same view of the 3D grounds as the title screen.
+    ctx.drawImage(art, 0, 116, 876, 260, 0, 0, 1080, 320);
+  }
   ctx.fillStyle = 'rgba(8, 13, 32, .66)';
   ctx.fillRect(0, 0, 1080, 320);
   ctx.fillStyle = gold;
@@ -53,7 +58,7 @@ export async function renderCard(art, date, fortune, tied) {
   text('水 煙 前 線', 64, 36, '#ffda94');
   text('ダブルアップル', 111, 38, cream, 360, 450);
   text('双亜布留神社', 184, 90, cream);
-  text(date.replaceAll('-', ' . '), 269, 44, cream);
+  text(date ? date.replaceAll('-', ' . ') : '御 神 籤', 269, 44, cream);
   text(fortune.rank, 482, 206, red);
   ctx.save();
   // Two fruits share a branch, like the crest above the torii.

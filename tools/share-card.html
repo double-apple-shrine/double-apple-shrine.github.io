@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>ダブルアップル神社のおみくじ</title>
+<style>
+  @font-face { font-family: Shrine; src: url(../shrine.woff2); font-weight: 700 }
+  * { box-sizing: border-box; margin: 0 }
+  body {
+    width: 1200px;
+    height: 630px;
+    position: relative;
+    overflow: hidden;
+    background: #0c1632;
+    font: 700 30px/1 Shrine, "Noto Serif CJK JP", serif;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .shrine { position: absolute; top: 41px; left: -150px; width: 1050px }
+  .shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 51%, #0c1632 74%),
+      linear-gradient(#080f29 7%, #080f29c9 30%, transparent 46%, transparent 82%, #080f2999);
+  }
+  .frame { position: absolute; inset: 21px; border: 3px solid #edc27d; outline: 1px solid #edc27d; outline-offset: 7px }
+  .plum { position: absolute; width: 320px; height: 320px; top: 0; left: 0; clip-path: inset(0 65% 66% 0) }
+  .bottom { transform: rotate(180deg); top: 310px; left: 880px }
+  header {
+    position: absolute;
+    top: 60px;
+    left: 70px;
+    width: 610px;
+    color: #ffe4aa;
+    text-shadow: 0 3px 8px #060c24;
+    letter-spacing: .04em;
+    font-size: 46px;
+  }
+  h1 {
+    margin-top: 17px;
+    font-size: 103px;
+    line-height: 1.24;
+    background: linear-gradient(#fffdf0 37%, #ffedc7 73%, #fdd495);
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(1px 5px 5px #060c24);
+  }
+  #slip {
+    position: absolute;
+    top: 40px;
+    right: 68px;
+    width: 396px;
+    box-shadow: 0 8px 30px #030815b3;
+  }
+</style>
+<img class="shrine" alt="" src="../assets/arrival.webp">
+<div class="shade"></div>
+<div class="frame"></div>
+<header>ダブルアップル神社<h1>おみくじ</h1></header>
+<img id="slip" alt="">
+<img class="plum" alt="" src="../assets/plum.svg">
+<img class="plum bottom" alt="" src="../assets/plum.svg">
+</html>

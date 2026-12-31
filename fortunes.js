@@ -130,10 +130,16 @@ export function dailyTicket(day, { offset, salt }) {
   return ((offset + day * 383 + jitter) % 1000 + 1000) % 1000;
 }
 
-const smallLuck = fortunes.filter(item => item.rank === '小吉');
+export const smallLuck = fortunes.filter(item => item.rank === '小吉');
 
 export function resultFor(ticket, tied) {
   const original = fortunes[drawIndex(ticket)];
   // 結んでも再抽選せず、最初の券に対応する小吉を表示する。
   return tied && original.rank === '凶' ? smallLuck[ticket % smallLuck.length] : original;
+}
+
+// Share only the resolved slip and stamp, never the visitor's seed or date.
+export function shareCard(fortune, tied = false) {
+  const slug = String(fortune.id).padStart(2, '0') + (tied ? '-tied' : '');
+  return { slug, fortune, tied, url: `https://double-apple-shrine.github.io/s/${slug}/` };
 }

@@ -1,4 +1,4 @@
-import { dayNumber, dateKey, untilMidnight, newSeed, dailyTicket, resultFor } from './fortunes.js';
+import { dayNumber, dateKey, untilMidnight, newSeed, dailyTicket, resultFor, shareCard } from './fortunes.js';
 import { renderCard } from './card.js';
 import { setupGuests } from './visitors.js';
 import { ritualEffects } from './ritual.js';
@@ -122,7 +122,9 @@ let seed;
 let timer;
 let imageUrl;
 let revision = 0;
-const downloads = [$('#download')];
+const download = $('#download');
+// A cached copy of the page may predate the X controls.
+const share = $('#share');
 
 const wishKey = 'suien.double-apple-shrine.wish-day.v1';
 let wished = false;
@@ -361,10 +363,12 @@ function clearImage() {
   imageUrl = null;
   $('#card').hidden = true;
   $('#card').removeAttribute('src');
-  for (const link of downloads) {
-    link.hidden = true;
-    link.removeAttribute('href');
-    link.removeAttribute('download');
+  download.hidden = true;
+  download.removeAttribute('href');
+  download.removeAttribute('download');
+  if (share) {
+    share.hidden = true;
+    share.removeAttribute('href');
   }
   $('#details').classList.remove('accessible');
 }
@@ -424,20 +428,22 @@ async function showResult(first=false, drawnHere=false) {
       $('article').dataset.luck = 'great';
       if (drawnHere && !reduced.matches) $('article').dataset.bloom = 'once';
     }
-    const name = 'double-apple-' + date + '-' + rank + '.png';
-    for (const link of downloads) {
-      link.href = imageUrl;
-      link.download = name;
-      link.hidden = false;
-    }
-    $('#hint').textContent = '長押しでも保存できます。';
+    download.href = imageUrl;
+    download.download = 'double-apple-' + date + '-' + rank + '.png';
+    download.hidden = false;
+    $('#hint').textContent = share ? 'Xでは結果の画像付きリンクを共有できます。' : '長押しでも保存できます。';
     if (!reduced.matches && $('article').animate) {
       $('article').animate({ transform: ['translateY(8px)', 'translateY(0)'] }, 280);
     }
   } catch {
     if (request !== revision) return;
     clearImage();
-    $('#hint').textContent = '画像を作れませんでした。';
+    $('#hint').textContent = share ? '保存用の画像を作れませんでした。Xで結果を共有できます。' : '画像を作れませんでした。';
+  }
+  if (share) {
+    const text = `ダブルアップル神社、${rank}でした。\n${shareCard(fortune, tied).url}`;
+    share.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
+    share.hidden = false;
   }
 }
 
@@ -601,8 +607,9 @@ $('#back').onclick = () => {
   const target = walk?.enabled ? $('#mapButton') : retry3d;
   if (target && !target.hidden) moveFocus(target);
 };
-for (const link of downloads) {
-  link.onclick = event => {
+for (const link of [download, share]) {
+  if (!link) continue;
+  link.onclick = link.onauxclick = event => {
     if (sync()) event.preventDefault();
   };
 }
