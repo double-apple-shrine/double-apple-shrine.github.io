@@ -171,7 +171,6 @@ function updateStamps(parent, fresh) {
       ], {duration:440, easing:'ease-out'});
     }
   }
-  $('main').classList.toggle('apples', !!ticket && wished);
   walk?.refresh(fresh);
 }
 

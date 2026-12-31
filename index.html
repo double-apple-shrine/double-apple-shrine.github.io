@@ -8,7 +8,7 @@
   <meta name="description" content="水煙前線の双亜布留神社（ダブルアップル神社）でオンライン初詣。拝殿で参拝、神主アダムのもとでおみくじを。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="shrine.css?v=78bc45a90814">
-  <link rel="stylesheet" href="walk.css?v=976b16fc4cb0">
+  <link rel="stylesheet" href="walk.css?v=3828b4057565">
   <script type="importmap">
   {
     "imports": {
@@ -24,18 +24,18 @@
       "./lacquer.js": "./lacquer.js?v=968cc9527802",
       "./mesh.js": "./mesh.js?v=daa0d142e8bc",
       "./priest.js": "./priest.js?v=b35d728026c9",
-      "./renderer.js": "./renderer.js?v=63a1218d319f",
+      "./renderer.js": "./renderer.js?v=5de021812c56",
       "./ritual.js": "./ritual.js?v=375c1fecf8eb",
       "./shaders.js": "./shaders.js?v=af34dc12a51d",
       "./shisha.js": "./shisha.js?v=945521406097",
       "./snowplay.js": "./snowplay.js?v=c61b478ce8f6",
       "./visitors.js": "./visitors.js?v=c15bafe593cc",
-      "./walk.js": "./walk.js?v=7217effb425f",
+      "./walk.js": "./walk.js?v=4d7f7d308ec0",
       "./winterDetails.js": "./winterDetails.js?v=c2a2e70beaed"
     }
   }
   </script>
-  <script type="module" src="shrine.js?v=4d1821a8840a"></script>
+  <script type="module" src="shrine.js?v=61978dac341e"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -67,47 +67,6 @@
     </div>
     <button type="button" id="skipYear">閉じる ×</button>
   </section>
-  <template id="dawnTemplate">
-    <div class="dawn">
-      <div class="sunDisc">
-        <svg viewBox="-80 -80 160 160" aria-hidden="true">
-          <defs>
-            <radialGradient id="dawnLight" cy=".35" r=".65">
-              <stop stop-color="#ffffed"/><stop offset=".62" stop-color="#ffe688"/>
-              <stop offset=".9" stop-color="#ffab29"/><stop offset="1" stop-color="#e95019"/>
-            </radialGradient>
-            <radialGradient id="dawnGreen" cx=".27" cy=".21" r=".84">
-              <stop stop-color="#f6ffac"/><stop offset=".46" stop-color="#a7d73b"/><stop offset="1" stop-color="#328021"/>
-            </radialGradient>
-            <radialGradient id="dawnRed" cx=".29" cy=".19" r=".85">
-              <stop stop-color="#ffbe6e"/><stop offset=".42" stop-color="#fb4931"/><stop offset="1" stop-color="#ad1123"/>
-            </radialGradient>
-            <path id="dawnFruit" d="M0-17C-39-36-33 22-10 24Q0 21 9 24C31 25 40-34 0-17Z" stroke="#fff2ae" stroke-width="1.8"/>
-            <g id="dawnPair" stroke="none">
-              <g transform="translate(-25 6) rotate(-9)">
-                <use href="#dawnFruit" fill="url(#dawnGreen)"/>
-                <path d="M0-17Q1-24-5-31" stroke="#763815" stroke-width="4" fill="none"/>
-                <path d="M1-18Q1-37 23-34Q20-19 1-18" fill="#589526"/>
-                <ellipse cx="-15" cy="-7" rx="4" ry="6" fill="#fff" opacity=".82"/>
-              </g>
-              <g transform="translate(25 6) rotate(9)">
-                <use href="#dawnFruit" fill="url(#dawnRed)"/>
-                <path d="M0-17Q-2-26 6-32" stroke="#763815" stroke-width="4" fill="none"/>
-                <path d="M-1-18Q-1-36-24-33Q-20-19-1-18" fill="#82b42c"/>
-                <ellipse cx="-15" cy="-7" rx="4" ry="6" fill="#fff" opacity=".82"/>
-              </g>
-            </g>
-          </defs>
-          <circle r="71" fill="url(#dawnLight)" stroke="#fff9cc" stroke-width="3"/>
-          <circle r="77" fill="none" stroke="#ffd375" stroke-width="1.5"/>
-          <circle r="66" fill="none" stroke="#fff8ba" stroke-width="2" stroke-dasharray="1 5"/>
-          <use href="#dawnPair" transform="scale(1.1)"/>
-          <path fill="#fffddd" stroke="none" d="M0-48 3-40 11-37 3-34 0-26-3-34-11-37-3-40ZM0 34 2 40 8 42 2 44 0 50-2 44-8 42-2 40Z"/>
-        </svg>
-      </div>
-      <div class="dawnText"><span>何かが起こった……！</span><strong>ダブルアップルの日の出</strong></div>
-    </div>
-  </template>
   <main class="arriving">
     <div class="scene">
       <picture>
