@@ -462,11 +462,10 @@ async function showResult(first=false, drawnHere=false) {
   }
 }
 
-// Calendar based on the same JST day used for the stamps. Re-read the clock
-// each tick, including after a suspended tab. Never decrement a cached value.
+// Calendar based on the same JST day used for the stamps.
 const season = $('#season');
 const celebration = $('#newYear');
-let seasonTick, cheerEnd, celebratedYear;
+let cheerEnd, celebratedYear;
 function finishCheer() {
   clearTimeout(cheerEnd);
   celebration.hidden = true;
@@ -499,40 +498,21 @@ const newYear = Date.parse('2027-01-01T00:00:00+09:00');
 const endGreeting = Date.parse('2027-01-02T00:00:00+09:00');
 
 function yearClock(now) {
-  clearTimeout(seasonTick);
-  const remaining = Math.ceil((newYear - now) / 1000);
   const greeting = now >= newYear && now < endGreeting;
-  season.hidden = now >= endGreeting;
-  document.documentElement.classList.toggle('festive', !season.hidden);
-  season.classList.toggle('lastTen', remaining > 0 && remaining <= 10);
+  season.hidden = !greeting;
+  document.documentElement.classList.toggle('festive', greeting);
   season.classList.toggle('greeting', greeting);
-  season.setAttribute('role', greeting ? 'note' : 'timer');
-  if (season.hidden) {
+  season.setAttribute('role', 'note');
+  if (!greeting) {
     season.textContent = '';
     finishCheer();
     return;
   }
-  if (greeting) {
-    const message = '新年明けましておめでとうございます';
-    if (season.textContent !== message) season.textContent = message;
-    if (now < newYear + 60000) celebrate('2027');
-    else finishCheer();
-    // sync() already covers JST midnight, focus, pageshow and tab visibility.
-    return;
-  }
-  finishCheer();
-  // A quiet minute reading until the final minute. Keep the JST deadline.
-  const hours = Math.floor(remaining / 3600);
-  const minutes = Math.floor(remaining / 60) % 60;
-  const duration = hours ? `${hours}時間${String(minutes).padStart(2, '0')}分` :
-    minutes ? `${minutes}分` : `${String(remaining).padStart(2, '0')}秒`;
-  const label = `年明けまで　${duration}`;
-  if (season.textContent !== label) season.textContent = label;
-  if (!document.hidden) seasonTick = setTimeout(() => {
-    const time = Date.now();
-    if (dayNumber(time) !== day) sync();
-    else yearClock(time);
-  }, 1000 - now % 1000 + 4);
+  const message = '新年明けましておめでとうございます';
+  if (season.textContent !== message) season.textContent = message;
+  if (now < newYear + 60000) celebrate('2027');
+  else finishCheer();
+  // sync() already covers JST midnight, focus, pageshow and tab visibility.
 }
 
 // Recheck the date and any other tab's progress before accepting a tap.

@@ -248,7 +248,6 @@ html.festive {--seasonH:calc(31px + env(safe-area-inset-top))}
   content:""; display:inline-block; width:.92em; height:.92em; margin-right:.6em;
   border-radius:50%; box-shadow:inset .27em -.12em #edcd8d; vertical-align:-.04em;
 }
-#season.lastTen {color:#f5d79f}
 .festive #visit {padding-top:calc(var(--seasonH) + 10px)}
 .festive .walking #stamps {top:calc(var(--seasonH) + 5px)}
 .festive .walking #visit .stations button, .festive #inspect {top:calc(var(--seasonH) + max(64px,10svh))}
