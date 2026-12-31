@@ -9,6 +9,15 @@
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="shrine.css?v=78bc45a90814">
   <link rel="stylesheet" href="walk.css?v=976b16fc4cb0">
+  <style>
+    #arrivalStatus {
+      width:fit-content; margin:14px auto 0; padding:4px 16px; border-radius:6px;
+      background:#080f22e6; color:#fff0c1; font-weight:700; letter-spacing:.08em; pointer-events:none
+    }
+    main:not(.arriving) #arrivalStatus, #arrivalStatus.failed {display:none}
+    #visit:has(> #retry3d:disabled) #arrivalStatus {display:block}
+  </style>
+  <noscript><style>#arrivalStatus {display:none}</style></noscript>
   <script type="importmap">
   {
     "imports": {
@@ -129,6 +138,7 @@
           <span>シーシャおみくじ付き</span>
         </p>
         <h1 id="title" aria-label="双亜布留神社（ダブルアップル神社） 初詣"><span class="name"><ruby>双亜布留<rt>ダブルアップル</rt></ruby>神社</span><span>初詣</span></h1>
+        <p id="arrivalStatus" role="status">読み込み中</p>
       </header>
       <button type="button" id="retry3d" hidden>3Dを再試行</button>
       <div id="gesture" aria-hidden="true"><svg><use href="#bow"/></svg></div>
@@ -423,6 +433,7 @@
       const retry = document.getElementById('retry3d');
       function offerReload() {
         if (retry.onclick) return;
+        document.getElementById('arrivalStatus').classList.add('failed');
         retry.textContent = '再読み込みして3Dを試す';
         retry.onclick = () => location.reload();
         retry.style.visibility = 'visible';
@@ -430,7 +441,9 @@
       }
       const timer = setTimeout(offerReload, 12000);
       entry.addEventListener('error', offerReload, {once:true});
-      entry.addEventListener('load', () => clearTimeout(timer), {once:true});
+      entry.addEventListener('load', () => {
+        if (retry.onclick) clearTimeout(timer);
+      }, {once:true});
     })();
   </script>
 </body>
