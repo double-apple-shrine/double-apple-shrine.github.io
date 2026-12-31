@@ -1,4 +1,4 @@
-import { dayNumber, dateKey, untilMidnight, newSeed, dailyTicket, resultFor, shareCard } from './fortunes.js';
+import { dayNumber, dateKey, untilMidnight, newSeed, dailyTicket, resultFor, shareUrl } from './fortunes.js';
 import { renderCard } from './card.js';
 import { setupGuests } from './visitors.js';
 import { ritualEffects } from './ritual.js';
@@ -12,7 +12,7 @@ const TIED = 6;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const priest = $('#priest');
 
-// The high-resolution painting is for the saved fortune.
+// The shrine painting is the backdrop of the results screen.
 // Let the first walk load the actual grounds before requesting the print.
 function preparePaper() {
   const image=$('#art');
@@ -416,7 +416,8 @@ async function showResult(first=false, drawnHere=false) {
   $('#hint').textContent = '保存用の画像を用意しています…';
   moveFocus($('#today'));
   try {
-    const blob = await renderCard(preparePaper(), date, fortune, tied);
+    preparePaper();
+    const blob = await renderCard(date, fortune);
     if (request !== revision) return;
     imageUrl = URL.createObjectURL(blob);
     $('#card').src = imageUrl;
@@ -441,7 +442,7 @@ async function showResult(first=false, drawnHere=false) {
     $('#hint').textContent = share ? '保存用の画像を作れませんでした。Xで結果を共有できます。' : '画像を作れませんでした。';
   }
   if (share) {
-    const text = `ダブルアップル神社、${rank}でした。\n${shareCard(fortune, tied).url}`;
+    const text = `ダブルアップル神社、${rank}でした。\n${shareUrl(fortune)}`;
     share.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
     share.hidden = false;
   }

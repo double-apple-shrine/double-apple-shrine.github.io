@@ -1,20 +1,15 @@
 // Run with Node.js 22.18+ after updating the fortunes. Images use the same card list.
 import { mkdir, writeFile } from 'node:fs/promises';
-import { fortunes, smallLuck, shareCard } from '../fortunes.js';
-
-export const cards = [
-  ...fortunes.map(fortune => shareCard(fortune)),
-  ...smallLuck.map(fortune => shareCard(fortune, true)),
-];
+import { fortunes, shareUrl } from '../fortunes.js';
 
 function escape(value) {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
-function page({ fortune, tied, url }) {
+function page(fortune) {
+  const url = shareUrl(fortune);
   const title = 'ダブルアップル神社のおみくじ';
-  const result = tied ? `凶を結んで${fortune.rank}に` : fortune.rank;
-  const description = escape(`${result}「${fortune.title}」${fortune.message}`);
+  const description = escape(`${fortune.rank}「${fortune.title}」${fortune.message}`);
   const alt = description + escape(`　おすすめフレーバー　${fortune.flavor}　ラッキーアイテム　${fortune.item}`);
   return `<!doctype html>
 <html lang="ja">
@@ -49,7 +44,7 @@ function page({ fortune, tied, url }) {
 }
 
 if (import.meta.main) {
-  for (const card of cards) {
+  for (const card of fortunes) {
     const folder = new URL(`../s/${card.slug}/`, import.meta.url);
     await mkdir(folder, { recursive: true });
     await writeFile(new URL('index.html', folder), page(card));
