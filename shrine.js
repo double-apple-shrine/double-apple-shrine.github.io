@@ -495,11 +495,7 @@ function placeSeason() {
 new MutationObserver(placeSeason).observe(document.body,{
   attributes:true, attributeFilter:['open'], subtree:true
 });
-// Scheduled JST hour on 1 January. This controls the schedule text and
-// its cutoff together. It never indicates that a deployment succeeded.
-const vsHourJST = 21;
 const newYear = Date.parse('2027-01-01T00:00:00+09:00');
-const vsCutoff = newYear + vsHourJST * 3_600_000;
 const endGreeting = Date.parse('2027-01-02T00:00:00+09:00');
 
 function yearClock(now) {
@@ -517,23 +513,11 @@ function yearClock(now) {
     return;
   }
   if (greeting) {
-    const announce = now < vsCutoff;
     const message = '新年明けましておめでとうございます';
-    const schedule = announce ? `本日${vsHourJST}時に水煙VSリリース予定` : '';
-    if (season.textContent !== message + schedule) {
-      season.textContent = message;
-      if (announce) {
-        const line = document.createElement('span');
-        line.textContent = schedule;
-        season.append(line);
-      }
-    }
+    if (season.textContent !== message) season.textContent = message;
     if (now < newYear + 60000) celebrate('2027');
     else finishCheer();
     // sync() already covers JST midnight, focus, pageshow and tab visibility.
-    if (announce && !document.hidden) {
-      seasonTick = setTimeout(() => yearClock(Date.now()), vsCutoff - now);
-    }
     return;
   }
   finishCheer();
