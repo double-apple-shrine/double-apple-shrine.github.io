@@ -12,7 +12,6 @@ const TIED = 6;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const dialog = $('#sharing');
 const priest = $('#priest');
-const news = $('#news');
 
 // The high-resolution painting is for the saved fortune.
 // Let the first walk load the actual grounds before requesting the print.
@@ -312,8 +311,7 @@ function beginDraw() {
   wish.close();
   priest.close();
   clearImage();
-  $('#result').hidden = news.hidden = true;
-  news.open = false;
+  $('#result').hidden = true;
   const request = ++revision;
   walk?.setView(false);
   prepareLogos();
@@ -348,8 +346,6 @@ function visit() {
   updateStamps($('#visit'));
   cancelBow();
   priest.close();
-  news.hidden = true;
-  news.open = false;
   dialog.close();
   $('.controls').append($('#message'), $('#warning'));
   updateWarning();
@@ -383,8 +379,6 @@ async function showResult(first=false, drawnHere=false) {
   endCeremony();
   const request = ++revision;
   priest.close();
-  news.hidden = false;
-  news.open = false;
   walk?.setView(false);
   dialog.close();
   $('#hint').after($('#warning'));
