@@ -32,13 +32,7 @@ export async function renderCard(date, fortune) {
   const cut = cuts.find(i => i >= message.length - 20 && i <= 20) ?? Math.ceil(message.length / 2);
   text(message.slice(0,cut),540,749,55,921);
   text(message.slice(cut),540,831,55,921);
-  const split = item.indexOf(' トゥー');
-  if (split > 0) {
-    text(item.slice(0,split),540,1139,46,884);
-    text(item.slice(split + 1),540,1189,37,884);
-  } else {
-    text(item,540,1159,53,911);
-  }
+  text(item,540,1159,53,911);
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG export failed')), 'image/png');
   });
