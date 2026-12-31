@@ -218,7 +218,9 @@ h1 span:last-child {
   background: #06102455;
 }
 #today { margin: 0 auto 12px; outline: none; text-shadow: 0 1px 4px #040d22 }
-article, .actions, #tie { width: min(91%, max(286px, 42svh), 428px) }
+.actions, #tie { width: min(91%, max(286px, 42svh), 428px) }
+/* Result slip at about half the former area, still readable. */
+article { width: min(64%, max(200px, 29.7svh), 303px) }
 article { background: #fff6e4; color: #321a1b; box-shadow: 0 5px 23px #04071988 }
 #card { display: block; width: 100%; height: auto }
 #details { padding: 14px; font: 700 16px/1.75 var(--mincho) }
