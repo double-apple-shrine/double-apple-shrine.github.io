@@ -20,8 +20,11 @@ for (const fortune of fortunes) {
   const folder = new URL('..' + url.pathname, import.meta.url);
   const html = await readFile(new URL('index.html', folder), 'utf8');
   assert.ok(html.includes('name="twitter:card" content="summary_large_image"'));
+  assert.ok(html.includes(`property="og:url" content="${url}"`));
+  const cardUrl = new URL('card.jpg', url);
+  cardUrl.search = url.search;
   for (const tag of ['twitter:image', 'og:image']) {
-    assert.ok(html.includes(`"${tag}" content="${url}card.jpg"`));
+    assert.ok(html.includes(`"${tag}" content="${cardUrl}"`));
   }
   for (const key of ['rank', 'title', 'message', 'flavor', 'item']) {
     assert.ok(html.includes(fortune[key]), `Stale ${key} for ${fortune.slug}`);

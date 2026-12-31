@@ -15,25 +15,24 @@
     text-align: center;
     white-space: nowrap;
   }
-  .shrine { position: absolute; top: 41px; left: -150px; width: 1050px }
+  .shrine { position: absolute; top: 41px; left: -225px; width: 1050px }
   .shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, transparent 51%, #0c1632 74%),
-      linear-gradient(#080f29 7%, #080f29c9 30%, transparent 46%, transparent 82%, #080f2999);
+    background: linear-gradient(#080f29 7%, #080f29c9 30%, transparent 46%, transparent 82%, #080f2999);
   }
-  .frame { position: absolute; inset: 21px; border: 3px solid #edc27d; outline: 1px solid #edc27d; outline-offset: 7px }
+  .frame { position: absolute; inset: 14px calc(50% + 14px) 14px 14px; border: 2px solid #edc27d; outline: 4px solid #edc27d; outline-offset: 5px }
   .plum { position: absolute; width: 320px; height: 320px; top: 0; left: 0; clip-path: inset(0 65% 66% 0) }
-  .bottom { transform: rotate(180deg); top: 310px; left: 880px }
+  .bottom { transform: rotate(180deg); top: 310px; left: 280px }
   header {
     position: absolute;
     top: 60px;
-    left: 70px;
-    width: 610px;
+    left: 0;
+    width: 50%;
     color: #ffe4aa;
     text-shadow: 0 3px 8px #060c24;
     letter-spacing: .04em;
-    font-size: 46px;
+    font-size: 44px;
   }
   h1 {
     margin-top: 17px;
@@ -47,10 +46,9 @@
   }
   #slip {
     position: absolute;
-    top: 67.5px;
-    right: 68px;
-    width: 396px;
-    box-shadow: 0 8px 30px #030815b3;
+    top: 0;
+    right: 0;
+    width: 50%;
   }
 </style>
 <img class="shrine" alt="" src="../assets/arrival.webp">

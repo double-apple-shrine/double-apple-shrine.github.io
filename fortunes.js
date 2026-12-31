@@ -63,6 +63,8 @@ export function resultFor(ticket, tied) {
   return tied && original.rank === '凶' ? smallLuck : original;
 }
 
+// Version both URLs so new posts can fetch the wider slip even when X
+// has cached the previous preview. Existing links keep working.
 export function shareUrl({ slug }) {
-  return `https://double-apple-shrine.github.io/s/${slug}/`;
+  return `https://double-apple-shrine.github.io/s/${slug}/?v=2`;
 }

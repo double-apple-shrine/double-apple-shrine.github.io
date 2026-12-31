@@ -29,6 +29,11 @@ try {
       if (slip.src) URL.revokeObjectURL(slip.src);
       slip.src = URL.createObjectURL(png);
       await slip.decode();
+      const { x, y, width, height } = slip.getBoundingClientRect();
+      if (x !== 600 || y !== 0 || width !== 600 || height !== 630 ||
+          slip.naturalWidth * height !== slip.naturalHeight * width) {
+        throw new Error('The slip must fill the right half without stretching.');
+      }
     }, fortune);
     await page.screenshot({ path: fileURLToPath(new URL('card.jpg', dir)), quality: 89 });
   }
