@@ -1,4 +1,3 @@
-import { dayNumber } from './fortunes.js';
 import { goldenHunt, goldKey, totalGold, projectApple } from './hunt.js';
 import { snowplay, snowKittens } from './snowplay.js';
 import { host, touchesPriest, shopSign } from './priest.js';
@@ -186,83 +185,24 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     const apple=visibleGold(tap);
     if(!apple) return false;
     const fresh=hunt.take(apple,time,reduced.matches);
-    resetInput(); manual(); goldStatus(); hud(); wake();
-    const seventh=fresh && hunt.count===totalGold;
-    if(seventh) celebrateGold(complete());
+    resetInput(); manual(); goldStatus(fresh); hud(); wake();
     if(fresh==='unsaved') note('金のりんごは保存できませんでした。',5);
-    else if(fresh && !seventh) note('金のりんご、見つけた！　'+hunt.count+'/'+totalGold,3.2);
+    else if(fresh && hunt.count<totalGold) note('金のりんご、見つけた！　'+hunt.count+'/'+totalGold,3.2);
+    else if(fresh && !complete()) note('金のりんご、七つそろった！',3.2);
     return true;
   }
-  // Only a new local achievement queues a reward. Restoring stamps is silent.
+  // Both the falling fruit and the result screen follow the same three stamps.
   function complete() { return hunt.count===totalGold && hasPrayed() && hasTicket(); }
-  // The last stamp may be earned inside a dialog. Keep just the unseen
-  // sunrise in this tab if the player reloads the slip before returning.
-  const dawnKey='suien.double-apple-shrine.pending-dawn.v1';
-  let pendingDawn=false, celebration=null, endCelebration;
-  function queueDawn(pending) {
-    pendingDawn=pending;
-    try {
-      if(pending) sessionStorage.setItem(dawnKey,String(dayNumber()));
-      else sessionStorage.removeItem(dawnKey);
-    } catch {} // In-memory completion still works if storage is blocked.
-  }
-  try {
-    const unseen=sessionStorage.getItem(dawnKey);
-    if(unseen!==null) {
-      if(complete() && unseen===String(dayNumber())) pendingDawn=true;
-      else queueDawn(false);
-    }
-  } catch {}
   function refreshStamps(fresh) {
-    goldStatus();
-    if(!complete() && pendingDawn) queueDawn(false);
-    else if(complete() && fresh) queueDawn(true);
+    goldStatus(fresh);
     wake();
   }
-  function celebrateGold(dawn) {
-    // An older document can still be walking during a Pages update.
-    if (!el('goldStamp')) return;
-    // A stale page can lack the new template during a version change.
-    dawn=!!(dawn && el('dawnTemplate')?.content);
-    const shower=document.createElement('div');
-    shower.id='goldShower';
-    shower.setAttribute('aria-hidden','true');
-    clearTimeout(endCelebration);
-    celebration?.remove();
-    celebration=shower;
-    if(dawn) {
-      shower.className='miracle';
-      shower.append(el('dawnTemplate').content.cloneNode(true));
-      note('');
-    } else note('金のりんご、七つそろった！',3.2);
-    const gold=el('goldStamp').querySelector('svg').cloneNode(true);
-    gold.querySelector('defs').remove();
-    const pair=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    pair.setAttribute('viewBox','-56 -35 112 70');
-    const use=document.createElementNS(pair.namespaceURI,'use');
-    use.setAttribute('href','#dawnPair');
-    pair.append(use);
-    const still=reduced.matches, count=still ? 7 : 28;
-    for(let i=0;i<count;i++) {
-      const double=dawn && !still && i%2===1;
-      const fruit=(double ? pair : gold).cloneNode(true);
-      fruit.classList.add('fallingFruit');
-      if(!still) {
-        fruit.style.left=(3+94*((i*11)%count)/(count-1))+'%';
-        fruit.style.width=(double ? 34+(i*7)%18 : 18+(i*7)%17)+'px';
-        fruit.style.animationDelay=(3800*i/(count-1))+'ms';
-      }
-      shower.append(fruit);
-    }
-    el('visit').before(shower);
-    endCelebration=setTimeout(()=>{
-      shower.remove();
-      celebration=null;
-      wake();
-    },7000);
-  }
-  function goldStatus() {
+  function goldStatus(fresh=false) {
     const stamp=el('goldStamp'),done=hunt.count===totalGold;
+    const fulfilled=complete();
+    main.classList.toggle('apples',fulfilled);
+    // Saved stamps restore the snow silently. Only a new local action gets a notice.
+    if(fulfilled && fresh) note('奇跡が起こった！　空を見て！',5);
     if(stamp) {
       const number=stamp.querySelector('b'),fraction=hunt.count+'/'+totalGold;
       if(number.textContent!==fraction) number.textContent=fraction;
@@ -270,9 +210,9 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     }
     const hint=el('miracleHint');
     if(hint) {
-      hint.classList.toggle('fulfilled',complete());
+      hint.classList.toggle('fulfilled',fulfilled);
       let text='すべて達成すると、奇跡が起こる';
-      if(complete()) text='すべて達成！　ダブルアップルの日の出';
+      if(fulfilled) text='雪がダブルアップルに変わるよ';
       else if(done) text=hasPrayed() ? 'おみくじを引くと、奇跡が起こる' :
         hasTicket() ? '参拝すると、奇跡が起こる' : '参拝とおみくじで、奇跡が起こる';
       else if(hasPrayed() && hasTicket()) text='金のりんご、あと'+(totalGold-hunt.count)+'個で奇跡が起こる';
@@ -441,7 +381,7 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
     if(reduced.matches || !hasTicket()) litAt=-Infinity;
     const age=hasTicket() ? Math.min(5,time-litAt) : -1;
     catDistance=renderer.draw({...camera,pitch:camera.pitch-bow},reduced.matches?0:time,0,
-      still,reduced.matches,main.classList.contains('apples'),hasPrayed(),age,great,hunt.frame(time,reduced.matches),!!celebration?.classList.contains('miracle')) ?? 0;
+      still,reduced.matches,complete(),hasPrayed(),age,great,hunt.frame(time,reduced.matches)) ?? 0;
   }
   // This is the grounds' visible clock. Reading the slip, switching tabs or
   // opening a map must not consume the one-time light on the way back.
@@ -473,11 +413,6 @@ export function openGrounds(reduced, hasPrayed, hasTicket, sound) {
   function renderFrame(now) {
     if(!active || !ready || document.hidden || paused()) { raf=0; return; }
     raf=requestAnimationFrame(tick);
-    // Wait for the wish dialog or result to close, whichever came last.
-    if(pendingDawn) {
-      queueDawn(false);
-      if(complete()) celebrateGold(true);
-    }
     const elapsed=last?now-last:16;
     const busy=!!(moving()||keys.size||joyX||joyZ||landing||look||(!reduced.matches && time-gestureStart<.9));
     if(busy) lastBusy=now;

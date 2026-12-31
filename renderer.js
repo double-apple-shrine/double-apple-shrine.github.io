@@ -400,7 +400,7 @@ export function makeRenderer(canvas,gl,mesh,wake) {
     stillPose=null;
   }
   let restingBodies=false,flutter=false;
-  function draw(camera,time,ring,still=false,reduce=false,apples=false,prayed=false,age=-1,great=false,gold=null,dawn=false) {
+  function draw(camera,time,ring,still=false,reduce=false,apples=false,prayed=false,age=-1,great=false,gold=null) {
     const basis=viewBasis(camera);
     if(still && allowCache && (frames?.width!==canvas.width || frames.height!==canvas.height)) {
       frames?.dispose();
@@ -524,8 +524,8 @@ export function makeRenderer(canvas,gl,mesh,wake) {
     gl.bindVertexArray(flakes);
     // Keep the additive lanterns. The larger fruit uses just a subset of the
     // same snow positions and regular alpha so both colours survive bright sky.
-    gl.drawArrays(gl.POINTS,0,apples || dawn ? lanterns : particles.length/5);
-    if(apples && !dawn) {
+    gl.drawArrays(gl.POINTS,0,apples ? lanterns : particles.length/5);
+    if(apples) {
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
       fruit(camera,basis,fov,reduce?0:time,ring);
       gl.drawArrays(gl.POINTS,lanterns,144);
