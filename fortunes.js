@@ -96,18 +96,6 @@ export const fortunes = [
   },
 ];
 
-// Use the resolved fortune for every share path, including a tied result.
-export function shareText(date, { rank, title, message, flavor, item }, tied) {
-  return [
-    '双亜布留神社【' + rank + '】' + (tied ? '（凶を結びました）' : ''),
-    date + '「' + title + '」',
-    message,
-    'おすすめフレーバー　' + flavor,
-    'ラッキーアイテム　' + item,
-    '#水煙前線 @shisha_battle',
-  ].join('\n');
-}
-
 export function drawIndex(ticket) {
   return fortunes.findIndex(({ weight }) => (ticket -= weight) < 0);
 }

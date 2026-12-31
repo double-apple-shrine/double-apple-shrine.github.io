@@ -45,10 +45,6 @@
     <symbol id="save" viewBox="0 0 24 24">
       <path d="M12 3V16M6.5 11L12 16.5L17.5 11M3 16V21H21V16"/>
     </symbol>
-    <symbol id="send" viewBox="0 0 24 24">
-      <circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/>
-      <path d="M8 10.5L15 6.5M8 13.5L15 17.5"/>
-    </symbol>
   </svg>
   <div id="season" role="timer" aria-live="off" hidden></div>
   <section id="newYear" hidden aria-label="新年のお祝い">
@@ -221,11 +217,9 @@
       <button id="tie" type="button" hidden>おみくじを結ぶ<span>凶を小吉に変える</span></button>
       <div class="actions">
         <a id="download" class="primary" hidden><svg aria-hidden="true"><use href="#save"/></svg>画像を保存</a>
-        <a id="share" target="_blank" rel="noopener noreferrer" aria-describedby="hint"><svg aria-hidden="true"><use href="#send"/></svg>Xで共有</a>
       </div>
       <p id="hint" role="status"></p>
       <div class="result-links">
-        <button class="plain" id="manual" type="button" aria-haspopup="dialog">共有文を確認</button>
         <button class="plain" id="again" type="button" aria-haspopup="dialog">もう一度</button>
       </div>
     </section>
@@ -363,17 +357,6 @@
       </div>
     </div>
     <button type="button" class="plain" id="wishClose">閉じる</button>
-  </dialog>
-  <dialog id="sharing" aria-labelledby="shareTitle">
-    <h2 id="shareTitle">おみくじを共有</h2>
-    <p id="instructions"></p>
-    <textarea readonly aria-label="共有用の文" rows="9"></textarea>
-    <div class="actions">
-      <a id="saveFallback" class="primary" hidden>画像を保存</a>
-      <button id="copy" class="primary" type="button">文をコピー</button>
-    </div>
-    <p id="copyStatus" role="status"></p>
-    <form method="dialog"><button class="plain">閉じる</button></form>
   </dialog>
   <script>
     // The module's own retry handler cannot run if its imports never arrive.
