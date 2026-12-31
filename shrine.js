@@ -356,9 +356,18 @@ function visit() {
   walk?.setView(true);
 }
 
-function clearImage() {
+function clearImage(keepText = false) {
   $('article').removeAttribute('data-luck');
   $('article').removeAttribute('data-bloom');
+  $('article').style.visibility = '';
+  // Never leave the previous result's text in the DOM: an intermediate
+  // paint (dialog close, redraw start) must not flash the old slip.
+  // keepText is only for the card-failure fallback, which shows the
+  // current result as plain text.
+  if (!keepText) {
+    $('#details').replaceChildren();
+    $('#reading')?.replaceChildren();
+  }
   if (imageUrl) URL.revokeObjectURL(imageUrl);
   imageUrl = null;
   $('#card').hidden = true;
@@ -390,6 +399,10 @@ async function showResult(first=false, drawnHere=false) {
   // Only a finished draw in this tab starts the lantern procession.
   walk?.afterDraw?.(drawnHere,rank==='大吉');
   clearImage();
+  // Reveal only the finished card. Until it is decoded, keep the plain
+  // details visually hidden so the result never shows in two stages.
+  $('#details').classList.add('accessible');
+  $('article').style.visibility = 'hidden';
   $('#visit').hidden = true;
   $('#result').hidden = false;
   updateStamps($('.result-nav') || $('#result'), first ? 'lotStamp' : null);
@@ -424,6 +437,7 @@ async function showResult(first=false, drawnHere=false) {
     await $('#card').decode();
     if (request !== revision) return;
     $('#details').classList.add('accessible');
+    $('article').style.visibility = '';
     $('#card').hidden = false;
     if (rank === '大吉') {
       $('article').dataset.luck = 'great';
@@ -438,7 +452,7 @@ async function showResult(first=false, drawnHere=false) {
     }
   } catch {
     if (request !== revision) return;
-    clearImage();
+    clearImage(true);
     $('#hint').textContent = share ? '保存用の画像を作れませんでした。Xで結果を共有できます。' : '画像を作れませんでした。';
   }
   if (share) {
