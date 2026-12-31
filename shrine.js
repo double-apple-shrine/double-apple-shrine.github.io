@@ -123,9 +123,7 @@ let day = dayNumber();
 let seed;
 let timer;
 let imageUrl;
-let shareFile;
 let revision = 0;
-let hintTimer;
 const downloads = [$('#download'), $('#saveFallback')];
 
 const wishKey = 'suien.double-apple-shrine.wish-day.v1';
@@ -367,9 +365,7 @@ function clearImage() {
   $('article').removeAttribute('data-luck');
   $('article').removeAttribute('data-bloom');
   if (imageUrl) URL.revokeObjectURL(imageUrl);
-  imageUrl = shareFile = null;
-  clearTimeout(hintTimer);
-  $('#hint').classList.remove('feedback');
+  imageUrl = null;
   $('#card').hidden = true;
   $('#card').removeAttribute('src');
   for (const link of downloads) {
@@ -423,8 +419,11 @@ async function showResult(first=false, drawnHere=false) {
       reading.append(line);
     }
   }
-  $('textarea').value = shareText(date, fortune, tied);
-  $('#share').disabled = $('#manual').disabled = true;
+  const text = shareText(date, fortune, tied);
+  $('textarea').value = text;
+  // X accepts the text here. The local PNG stays available for manual attachment.
+  share.href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
+  $('#manual').disabled = true;
   $('#hint').textContent = '保存用の画像を用意しています…';
   moveFocus($('#today'));
   try {
@@ -446,19 +445,16 @@ async function showResult(first=false, drawnHere=false) {
       link.download = name;
       link.hidden = false;
     }
-    $('#hint').textContent = '画像を長押しして保存することもできます。';
-    // Some browsers support downloads but lack the File constructor.
-    try { shareFile = new File([blob], name, { type: 'image/png' }); }
-    catch { shareFile = null; }
+    $('#hint').textContent = '画像は保存してからXで添付してください。長押しでも保存できます。';
     if (!reduced.matches && $('article').animate) {
       $('article').animate({ transform: ['translateY(8px)', 'translateY(0)'] }, 280);
     }
   } catch {
     if (request !== revision) return;
     clearImage();
-    $('#hint').textContent = '画像を作れませんでした。共有用の文はコピーできます。';
+    $('#hint').textContent = '画像を作れませんでした。本文はXで共有できます。';
   } finally {
-    if (request === revision) $('#share').disabled = $('#manual').disabled = false;
+    if (request === revision) $('#manual').disabled = false;
   }
 }
 
@@ -628,63 +624,28 @@ for (const link of downloads) {
   };
 }
 
-function resetShareHint() {
-  clearTimeout(hintTimer);
-  const hint = $('#hint');
-  if (!hint.classList.contains('feedback')) return;
-  hint.classList.remove('feedback');
-  hint.textContent = imageUrl ? '画像を長押しして保存することもできます。'
-    : '画像を作れませんでした。共有用の文はコピーできます。';
-}
-
-function openSharePreview(prefix = '') {
-  resetShareHint();
-  $('#instructions').textContent = prefix + (imageUrl
-    ? '画像を保存し、下の文をコピーして共有できます。'
-    : '下の文をコピーして共有できます。');
+const share = $('#share');
+share.onclick = share.onauxclick = event => {
+  if (sync()) return event.preventDefault();
+  // During a Pages rollout an older HTML document may still have a button.
+  if (share instanceof HTMLButtonElement && event.type === 'click') {
+    const link = document.createElement('a');
+    link.href = share.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.click();
+  }
+};
+$('#manual').onclick = () => {
+  if (sync()) return;
+  $('#instructions').textContent = imageUrl
+    ? '下の文をコピーできます。画像は保存してからXで添付してください。'
+    : '下の文をコピーできます。';
   $('#copyStatus').textContent = '';
   dialog.showModal();
   $('textarea').scrollTop = 0;
-}
-$('#manual').onclick = () => {
-  if (!sync()) openSharePreview();
 };
 
-function feedback(message) {
-  clearTimeout(hintTimer);
-  const hint = $('#hint');
-  hint.textContent = message;
-  hint.classList.add('feedback');
-  hintTimer = setTimeout(resetShareHint, 3500);
-}
-
-$('#share').onclick = async () => {
-  if (sync()) return;
-  resetShareHint();
-  const request = revision;
-  const text = $('textarea').value;
-  $('#share').disabled = true;
-  try {
-    if (!navigator.share) return openSharePreview();
-    const data = { text };
-    const withImage = shareFile && { text, files: [shareFile] };
-    if (withImage && navigator.canShare?.(withImage)) {
-      data.files = withImage.files;
-    } else if (navigator.canShare && !navigator.canShare(data)) {
-      return openSharePreview();
-    }
-    // Call once, within the tap. Never retry a cancelled or rejected share.
-    await navigator.share(data);
-    if (request !== revision || sync()) return;
-    if (!data.files && imageUrl) feedback('画像は「画像を保存」から添付できます。');
-  } catch (error) {
-    if (request !== revision || sync()) return;
-    if (error?.name === 'AbortError') feedback('共有をキャンセルしました。');
-    else openSharePreview('共有できませんでした。');
-  } finally {
-    if (request === revision) $('#share').disabled = false;
-  }
-};
 $('#copy').onclick = async () => {
   if (sync()) return;
   const request = revision;
