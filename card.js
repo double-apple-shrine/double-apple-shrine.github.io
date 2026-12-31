@@ -106,9 +106,9 @@ export async function renderCard(art, date, fortune, tied) {
   const cut = cuts.find(i => i >= length - 18 && i <= 18) ?? Math.ceil(length / 2);
   text(fortune.message.slice(0, cut), 784, 51);
   text(fortune.message.slice(cut), 856, 51);
-  label('おすすめフレーバー', 996);
+  label('今日のフレーバー', 996);
   text(fortune.flavor, 1082, 59);
-  label('ラッキーアイテム', 1222);
+  label('ラッキー炭の置き方', 1222);
   text(fortune.item, 1312, 54);
 
   return new Promise((resolve, reject) => {
