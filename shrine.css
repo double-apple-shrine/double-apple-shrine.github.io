@@ -615,18 +615,10 @@ article[data-luck]::after {
   background:linear-gradient(#170f21f2,#251421d9 85%,#61212380);
 }
 #season.greeting::before {display:none}
-#season.greeting span {
-  color:#ffda8e;
-  margin-left:1em;
-  padding-left:1em;
-  border-left:1px solid #edcd8d80;
-}
 #newYear #skipYear {
   top:calc(var(--seasonH) + 58px);
   right:max(10px,env(safe-area-inset-right));
 }
 @media (max-width:559px) {
-  html.festive:has(#season.greeting span) {--seasonH:calc(42px + env(safe-area-inset-top))}
-  #season.greeting {flex-direction:column;gap:2px;font-size:clamp(13px,3.6vw,15px)}
-  #season.greeting span {margin:0;padding:0;border:0;font-size:13px}
+  #season.greeting {font-size:clamp(13px,3.6vw,15px)}
 }
